@@ -6,7 +6,7 @@
 #include "AYNode.h"
 #include "AYEvaluationContext.h"
 #include "AYGraph.h"
-#include "AYMathNodes.h"
+#include "aymath/MathNodes.h"
 #include "AYVectorNodes.h"
 #include "AYNodeRegistry.h"
 #include "Shader/AYShaderNode.h"

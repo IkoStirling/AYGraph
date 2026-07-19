@@ -1,6 +1,6 @@
 // AYMathNodes.cpp - Math operation nodes implementation
 
-#include "AYMathNodes.h"
+#include "aymath/MathNodes.h"
 #include "AYEvaluationContext.h"
 #include <cmath>
 
