@@ -1,29 +1,43 @@
-cmake_minimum_required(VERSION 3.15)
-project(AYGraph VERSION 1.0.0 LANGUAGES CXX)
-
-# C++ standard follows the root CMakeLists (currently C++23; may move to C++26).
-# Do not pin a standard here.
-
-add_library(${PROJECT_NAME} INTERFACE)
-add_library(AYGraph ALIAS ${PROJECT_NAME})
-
-target_include_directories(${PROJECT_NAME} INTERFACE
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:include>
+cmake_minimum_required(VERSION 3.12)
+project(AYGraph
+    VERSION 0.1.0
+    DESCRIPTION "AYGraph — authored orchestration graphs (AudioGraph v0 on AYAudio)"
 )
 
-# Dependencies
-find_package(AYFoundation CONFIG REQUIRED)
-find_package(nlohmann_json CONFIG REQUIRED)
+set(MODULE_NAME AYGraph)
 
-target_link_libraries(${PROJECT_NAME} INTERFACE
-    AYFoundation::AYFoundation
-    nlohmann_json::nlohmann_json
+set(SRC_FILES
+    src/AYAudioGraph.cpp
+    src/AYAudioGraphRuntime.cpp
 )
 
-# Installation
-include(GNUInstallDirs)
-install(TARGETS ${PROJECT_NAME} EXPORT AYGraphTargets)
-install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(FILES AYGraph.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+set(HEAD_FILES
+    AYGraph.h
+    include/AYAudioGraphTypes.h
+    include/AYAudioGraph.h
+    include/AYAudioGraphRuntime.h
+)
+
+add_library(${MODULE_NAME} STATIC ${SRC_FILES} ${HEAD_FILES})
+
+target_include_directories(${MODULE_NAME} PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(${MODULE_NAME} PUBLIC
+    AYCore
+    AYAudio
+)
+
+target_compile_features(${MODULE_NAME} PRIVATE cxx_std_20)
+
+target_compile_definitions(${MODULE_NAME} PRIVATE
+    NOMINMAX
+    WIN32_LEAN_AND_MEAN
+)
+
+enable_testing()
+add_subdirectory(unittest)
+
+message(STATUS "AYGraph v0.1.0 (AudioGraph control cues on AYAudio) — see ${CMAKE_CURRENT_SOURCE_DIR}/design.md")

@@ -1,0 +1,141 @@
+#include <AYGraph.h>
+#include <AYAudio.h>
+
+#include "AYTest.h"
+
+#include <vector>
+
+using namespace ayt::graph;
+using namespace ayt::audio;
+
+namespace {
+
+AudioSettings defaultSettings() {
+    AudioSettings s{};
+    s.backend = AudioBackendKind::Null;
+    s.sampleRate = 48000;
+    s.channels = 2;
+    s.commandQueueCapacity = 32;
+    s.maxVoices = 8;
+    s.maxClips = 8;
+    return s;
+}
+
+std::vector<float> g_pcm;
+
+AudioClipId registerTone(AudioEngine& engine) {
+    g_pcm.assign(128, 0.35f);
+    AudioClipDesc desc{};
+    desc.sampleRate = 48000;
+    desc.channels = 1;
+    desc.format = AudioSampleFormat::F32;
+    desc.frameCount = 128;
+    desc.pcmData = g_pcm.data();
+    return engine.registerClip(desc);
+}
+
+} // namespace
+
+TEST_SUITE(AudioGraphTests)
+
+    TEST_CASE(ValidateRejectsDuplicateTriggers) {
+        AudioGraph g;
+        CHECK(g.addTrigger("a") != InvalidAudioGraphNodeId);
+        CHECK(g.addTrigger("a") != InvalidAudioGraphNodeId);
+        std::string err;
+        CHECK(!g.validate(&err));
+        CHECK(!err.empty());
+    }
+
+    TEST_CASE(ValidateRejectsCycle) {
+        AudioGraph g;
+        const auto a = g.addTrigger("t");
+        const auto b = g.addStopAll();
+        CHECK(g.connect(a, b));
+        CHECK(g.connect(b, a));
+        std::string err;
+        CHECK(!g.validate(&err));
+    }
+
+    TEST_CASE(TriggerPlaysClipAndSetsBusGain) {
+        AudioEngine engine;
+        CHECK(engine.initialize(defaultSettings()));
+        const AudioClipId clip = registerTone(engine);
+        CHECK(clip != InvalidClipId);
+
+        AudioGraph g;
+        const auto trig = g.addTrigger("combat");
+        AudioGraphPlayClipParams play{};
+        play.clip = clip;
+        play.bus = AudioBus::Sfx;
+        play.volume = 1.0f;
+        const auto playN = g.addPlayClip(play);
+        AudioGraphSetBusGainParams gain{};
+        gain.bus = AudioBus::Music;
+        gain.linearGain = 0.35f;
+        const auto gainN = g.addSetBusGain(gain);
+        CHECK(g.connect(trig, playN));
+        CHECK(g.connect(trig, gainN));
+
+        AudioGraphRuntime rt;
+        rt.bind(&engine);
+        std::string err;
+        CHECK(rt.load(g, &err));
+
+        CHECK(rt.trigger("combat"));
+        CHECK(rt.lastExecutedCount() >= 3u); // trigger + play + gain
+        CHECK(engine.activeVoiceCount() >= 1u);
+        CHECK_FLOAT_EQ(engine.mixer().getBusGain(AudioBus::Music), 0.35f, 1e-4f);
+
+        engine.shutdown();
+    }
+
+    TEST_CASE(UnknownTriggerReturnsFalse) {
+        AudioEngine engine;
+        CHECK(engine.initialize(defaultSettings()));
+
+        AudioGraph g;
+        g.addTrigger("only");
+        AudioGraphRuntime rt;
+        rt.bind(&engine);
+        CHECK(rt.load(g));
+        CHECK(!rt.trigger("missing"));
+
+        engine.shutdown();
+    }
+
+    TEST_CASE(ConfigureDuckAndStopAll) {
+        AudioEngine engine;
+        CHECK(engine.initialize(defaultSettings()));
+        const AudioClipId clip = registerTone(engine);
+
+        AudioGraph g;
+        const auto trig = g.addTrigger("boss");
+        AudioGraphConfigureDuckParams duck{};
+        duck.depthDb = -12.0f;
+        const auto duckN = g.addConfigureDuck(duck);
+        AudioGraphPlayClipParams play{};
+        play.clip = clip;
+        play.loop = true;
+        const auto playN = g.addPlayClip(play);
+        const auto stop = g.addStopAll();
+        // boss → duck → play; separate cue stop_all
+        CHECK(g.connect(trig, duckN));
+        CHECK(g.connect(duckN, playN));
+
+        const auto stopTrig = g.addTrigger("silence");
+        CHECK(g.connect(stopTrig, stop));
+
+        AudioGraphRuntime rt;
+        rt.bind(&engine);
+        CHECK(rt.load(g));
+        CHECK(rt.trigger("boss"));
+        CHECK(engine.activeVoiceCount() >= 1u);
+        CHECK(rt.trigger("silence"));
+        engine.submitFrame(0.0f);
+        CHECK(engine.activeVoiceCount() == 0u);
+
+        engine.shutdown();
+    }
+
+TEST_SUITE_END

@@ -1,0 +1,62 @@
+#pragma once
+// AYAudioGraphTypes.h — POD node / edge types for AudioGraph v0
+
+#include <AYAudioTypes.h>
+
+#include <cstdint>
+#include <string>
+
+namespace ayt::graph
+{
+
+using AudioGraphNodeId = uint32_t;
+constexpr AudioGraphNodeId InvalidAudioGraphNodeId = 0;
+
+enum class AudioGraphNodeKind : uint8_t {
+    Trigger = 1,
+    PlayClip,
+    SetBusGain,
+    ConfigureDuck,
+    StopAll,
+};
+
+struct AudioGraphTriggerParams {
+    std::string name; // unique within a graph
+};
+
+struct AudioGraphPlayClipParams {
+    ayt::audio::AudioClipId clip = ayt::audio::InvalidClipId;
+    ayt::audio::AudioBus bus = ayt::audio::AudioBus::Sfx;
+    float volume = 1.0f;
+    bool loop = false;
+    ayt::audio::SpatializationParams spatial{};
+};
+
+struct AudioGraphSetBusGainParams {
+    ayt::audio::AudioBus bus = ayt::audio::AudioBus::Master;
+    float linearGain = 1.0f;
+};
+
+struct AudioGraphConfigureDuckParams {
+    float depthDb = -9.0f;
+    float attackPerSec = 24.0f;
+    float releasePerSec = 6.0f;
+};
+
+struct AudioGraphNode {
+    AudioGraphNodeId id = InvalidAudioGraphNodeId;
+    AudioGraphNodeKind kind = AudioGraphNodeKind::Trigger;
+    std::string debugName;
+
+    AudioGraphTriggerParams trigger{};
+    AudioGraphPlayClipParams playClip{};
+    AudioGraphSetBusGainParams setBusGain{};
+    AudioGraphConfigureDuckParams configureDuck{};
+};
+
+struct AudioGraphEdge {
+    AudioGraphNodeId from = InvalidAudioGraphNodeId;
+    AudioGraphNodeId to = InvalidAudioGraphNodeId;
+};
+
+} // namespace ayt::graph
