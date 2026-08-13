@@ -4,3 +4,4 @@
 #include <AYAudioGraphTypes.h>
 #include <AYAudioGraph.h>
 #include <AYAudioGraphRuntime.h>
+#include <AYAudioGraphIO.h>

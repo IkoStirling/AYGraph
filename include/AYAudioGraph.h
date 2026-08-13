@@ -19,6 +19,10 @@ public:
     AudioGraphNodeId addConfigureDuck(const AudioGraphConfigureDuckParams& params,
                                       const char* debugName = nullptr);
     AudioGraphNodeId addStopAll(const char* debugName = nullptr);
+    AudioGraphNodeId addStreamPlay(const AudioGraphStreamPlayParams& params,
+                                   const char* debugName = nullptr);
+    AudioGraphNodeId addEmitterCue(const AudioGraphEmitterCueParams& params,
+                                   const char* debugName = nullptr);
 
     // Control edge: after `from` executes, queue `to` (DAG).
     bool connect(AudioGraphNodeId from, AudioGraphNodeId to);

@@ -68,10 +68,10 @@ rt.trigger("combat");
 
 | Phase | Scope |
 |-------|-------|
-| **v0** | In-memory graph + runtime + UTs (this ship) |
-| **v0.5** | `.ayagraph` JSON save/load via AYSerializer |
-| **v1** | Editor node canvas; StreamPlay / EmitterCue nodes |
-| **v2** | Optional FX send nodes once AYAudio exposes them |
+| **v0** | In-memory graph + runtime + UTs | ✅ |
+| **v0.5** | `.ayagraph` JSON save/load via AYSerializer; StreamPlay + EmitterCue nodes | ✅ |
+| **v1** | Editor node canvas | |
+| **v2** | Optional FX send nodes once AYAudio exposes them | |
 
 ---
 
@@ -98,4 +98,5 @@ AYRuntime/AYGraph/
 
 | Date | Change |
 |------|--------|
+| 2026-08-13 | v0.5: `.ayagraph` JSON IO + StreamPlay / EmitterCue nodes |
 | 2026-08-13 | v0 AudioGraph: control cue graph + runtime on AYAudio |

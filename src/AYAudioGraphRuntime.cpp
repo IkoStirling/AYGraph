@@ -1,6 +1,11 @@
 #include <AYAudioGraphRuntime.h>
 
 #include <AYAudioEngine.h>
+#include <AYAudioSubSystem.h>
+#include <AYEntity.h>
+#include <AYWorld.h>
+#include <components/AYAudioEmitterComponent.h>
+#include <components/AYTransformComponent.h>
 
 #include <algorithm>
 
@@ -9,6 +14,14 @@ namespace ayt::graph
 
 void AudioGraphRuntime::bind(ayt::audio::AudioEngine* engine) {
     _engine = engine;
+}
+
+void AudioGraphRuntime::bindSubSystem(ayt::audio::AudioSubSystem* sub) {
+    _subSystem = sub;
+}
+
+void AudioGraphRuntime::bindWorld(ayt::entity::World* world) {
+    _world = world;
 }
 
 void AudioGraphRuntime::clear() {
@@ -63,28 +76,71 @@ void AudioGraphRuntime::_executeNode(AudioGraphNodeId id, std::vector<uint8_t>& 
     visited[id] = 1;
 
     const AudioGraphNode& n = _nodes[id];
-    if (n.id == InvalidAudioGraphNodeId || _engine == nullptr) {
+    if (n.id == InvalidAudioGraphNodeId) {
         return;
     }
 
     switch (n.kind) {
         case AudioGraphNodeKind::Trigger:
-            // Pure control — fall through to children.
             break;
         case AudioGraphNodeKind::PlayClip:
-            _engine->play(n.playClip.clip, n.playClip.bus, n.playClip.spatial,
-                          n.playClip.volume, n.playClip.loop);
+            if (_engine) {
+                _engine->play(n.playClip.clip, n.playClip.bus, n.playClip.spatial,
+                              n.playClip.volume, n.playClip.loop);
+            }
             break;
         case AudioGraphNodeKind::SetBusGain:
-            _engine->setBusGain(n.setBusGain.bus, n.setBusGain.linearGain);
+            if (_engine) {
+                _engine->setBusGain(n.setBusGain.bus, n.setBusGain.linearGain);
+            }
             break;
         case AudioGraphNodeKind::ConfigureDuck:
-            _engine->setDucking(n.configureDuck.depthDb, n.configureDuck.attackPerSec,
-                                n.configureDuck.releasePerSec);
+            if (_engine) {
+                _engine->setDucking(n.configureDuck.depthDb, n.configureDuck.attackPerSec,
+                                    n.configureDuck.releasePerSec);
+            }
             break;
         case AudioGraphNodeKind::StopAll:
-            _engine->stopAll();
+            if (_engine) {
+                _engine->stopAll();
+            }
             break;
+        case AudioGraphNodeKind::StreamPlay:
+            if (_subSystem) {
+                _subSystem->playStreamingFile(n.streamPlay.path, n.streamPlay.bus,
+                                              n.streamPlay.loop, n.streamPlay.volume);
+            }
+            break;
+        case AudioGraphNodeKind::EmitterCue: {
+            if (_engine == nullptr || _world == nullptr) {
+                break;
+            }
+            ayt::entity::Entity* ent = _world->findEntity(n.emitterCue.entityName.c_str());
+            if (ent == nullptr) {
+                break;
+            }
+            auto* emitter = ent->getComponent<ayt::audio::AudioEmitterComponent>();
+            ayt::audio::SpatializationParams spatial{};
+            ayt::audio::AudioClipId clip = n.emitterCue.clip;
+            ayt::audio::AudioBus bus = n.emitterCue.bus;
+            float volume = n.emitterCue.volume;
+            bool loop = n.emitterCue.loop;
+            if (emitter != nullptr) {
+                spatial = emitter->spatial;
+                if (clip == ayt::audio::InvalidClipId) {
+                    clip = emitter->clip;
+                }
+            }
+            if (ayt::entity::Transform* xf = ent->getComponent<ayt::entity::Transform>()) {
+                spatial.mode = ayt::audio::SpatializationParams::Mode::World;
+                spatial.position = xf->position;
+                spatial.spatialBlend = 1.0f;
+            }
+            if (clip != ayt::audio::InvalidClipId) {
+                _engine->play(clip, bus, spatial, volume, loop);
+            }
+            break;
+        }
     }
     ++_lastExecuted;
 
@@ -97,7 +153,7 @@ void AudioGraphRuntime::_executeNode(AudioGraphNodeId id, std::vector<uint8_t>& 
 
 bool AudioGraphRuntime::trigger(const std::string& triggerName) {
     _lastExecuted = 0;
-    if (_engine == nullptr || !_engine->isInitialized() || _nodes.empty()) {
+    if (_nodes.empty()) {
         return false;
     }
     const auto it = _triggers.find(triggerName);

@@ -9,6 +9,7 @@ set(MODULE_NAME AYGraph)
 set(SRC_FILES
     src/AYAudioGraph.cpp
     src/AYAudioGraphRuntime.cpp
+    src/AYAudioGraphIO.cpp
 )
 
 set(HEAD_FILES
@@ -16,6 +17,7 @@ set(HEAD_FILES
     include/AYAudioGraphTypes.h
     include/AYAudioGraph.h
     include/AYAudioGraphRuntime.h
+    include/AYAudioGraphIO.h
 )
 
 add_library(${MODULE_NAME} STATIC ${SRC_FILES} ${HEAD_FILES})
@@ -28,6 +30,9 @@ target_include_directories(${MODULE_NAME} PUBLIC
 target_link_libraries(${MODULE_NAME} PUBLIC
     AYCore
     AYAudio
+    AYSerializer
+    AYIO
+    AYEntity
 )
 
 target_compile_features(${MODULE_NAME} PRIVATE cxx_std_20)

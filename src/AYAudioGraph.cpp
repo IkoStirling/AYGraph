@@ -72,6 +72,26 @@ AudioGraphNodeId AudioGraph::addStopAll(const char* debugName) {
     return _alloc(AudioGraphNodeKind::StopAll, debugName);
 }
 
+AudioGraphNodeId AudioGraph::addStreamPlay(const AudioGraphStreamPlayParams& params,
+                                           const char* debugName) {
+    if (params.path.empty()) {
+        return InvalidAudioGraphNodeId;
+    }
+    const AudioGraphNodeId id = _alloc(AudioGraphNodeKind::StreamPlay, debugName);
+    _nodes[id].streamPlay = params;
+    return id;
+}
+
+AudioGraphNodeId AudioGraph::addEmitterCue(const AudioGraphEmitterCueParams& params,
+                                           const char* debugName) {
+    if (params.entityName.empty()) {
+        return InvalidAudioGraphNodeId;
+    }
+    const AudioGraphNodeId id = _alloc(AudioGraphNodeKind::EmitterCue, debugName);
+    _nodes[id].emitterCue = params;
+    return id;
+}
+
 bool AudioGraph::connect(AudioGraphNodeId from, AudioGraphNodeId to) {
     if (!_hasNode(from) || !_hasNode(to) || from == to) {
         return false;
@@ -169,6 +189,22 @@ bool AudioGraph::validate(std::string* outError) const {
             if (n.playClip.clip == ayt::audio::InvalidClipId) {
                 if (outError) {
                     *outError = "PlayClip node missing clip id";
+                }
+                return false;
+            }
+        }
+        if (n.kind == AudioGraphNodeKind::StreamPlay) {
+            if (n.streamPlay.path.empty()) {
+                if (outError) {
+                    *outError = "StreamPlay node missing path";
+                }
+                return false;
+            }
+        }
+        if (n.kind == AudioGraphNodeKind::EmitterCue) {
+            if (n.emitterCue.entityName.empty()) {
+                if (outError) {
+                    *outError = "EmitterCue node missing entityName";
                 }
                 return false;
             }

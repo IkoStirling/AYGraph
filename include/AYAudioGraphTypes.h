@@ -1,5 +1,5 @@
 #pragma once
-// AYAudioGraphTypes.h — POD node / edge types for AudioGraph v0
+// AYAudioGraphTypes.h — POD node / edge types for AudioGraph
 
 #include <AYAudioTypes.h>
 
@@ -18,6 +18,8 @@ enum class AudioGraphNodeKind : uint8_t {
     SetBusGain,
     ConfigureDuck,
     StopAll,
+    StreamPlay,   // v0.5 / v1: long BGM via AudioSubSystem::playStreamingFile
+    EmitterCue,   // v1: play through named entity's AudioEmitter + Transform
 };
 
 struct AudioGraphTriggerParams {
@@ -43,6 +45,21 @@ struct AudioGraphConfigureDuckParams {
     float releasePerSec = 6.0f;
 };
 
+struct AudioGraphStreamPlayParams {
+    std::string path; // loose .wav/.mp3/.ogg or cooked path handled by host
+    ayt::audio::AudioBus bus = ayt::audio::AudioBus::Music;
+    float volume = 1.0f;
+    bool loop = false;
+};
+
+struct AudioGraphEmitterCueParams {
+    ayt::audio::AudioClipId clip = ayt::audio::InvalidClipId; // 0 = use emitter.clip
+    std::string entityName;
+    ayt::audio::AudioBus bus = ayt::audio::AudioBus::Sfx;
+    float volume = 1.0f;
+    bool loop = false;
+};
+
 struct AudioGraphNode {
     AudioGraphNodeId id = InvalidAudioGraphNodeId;
     AudioGraphNodeKind kind = AudioGraphNodeKind::Trigger;
@@ -52,6 +69,8 @@ struct AudioGraphNode {
     AudioGraphPlayClipParams playClip{};
     AudioGraphSetBusGainParams setBusGain{};
     AudioGraphConfigureDuckParams configureDuck{};
+    AudioGraphStreamPlayParams streamPlay{};
+    AudioGraphEmitterCueParams emitterCue{};
 };
 
 struct AudioGraphEdge {

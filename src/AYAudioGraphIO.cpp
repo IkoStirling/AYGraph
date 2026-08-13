@@ -1,0 +1,448 @@
+#include <AYAudioGraphIO.h>
+
+#include <AYSerializer.h>
+#include <ayio/File.h>
+
+#include <cstdint>
+#include <unordered_map>
+
+namespace ayt::graph
+{
+
+struct NodeDto {
+    UInt32 id = 0;
+    std::string kind;
+    std::string debugName;
+    std::string name;
+    UInt32 clip = 0;
+    std::string bus;
+    Float32 volume = 1.0f;
+    bool loop = false;
+    Float32 linearGain = 1.0f;
+    Float32 depthDb = -9.0f;
+    Float32 attackPerSec = 24.0f;
+    Float32 releasePerSec = 6.0f;
+    std::string path;
+    std::string entityName;
+    Float32 posX = 0.0f;
+    Float32 posY = 0.0f;
+    Float32 posZ = 0.0f;
+    Int32 spatialMode = 0;
+};
+
+struct EdgeDto {
+    UInt32 from = 0;
+    UInt32 to = 0;
+};
+
+struct GraphDto {
+    Int32 version = kAudioGraphFileVersion;
+    std::vector<NodeDto> nodes;
+    std::vector<EdgeDto> edges;
+};
+
+namespace
+{
+
+using namespace ayt::serializer;
+
+const char* kindToString(AudioGraphNodeKind k) {
+    switch (k) {
+        case AudioGraphNodeKind::Trigger: return "Trigger";
+        case AudioGraphNodeKind::PlayClip: return "PlayClip";
+        case AudioGraphNodeKind::SetBusGain: return "SetBusGain";
+        case AudioGraphNodeKind::ConfigureDuck: return "ConfigureDuck";
+        case AudioGraphNodeKind::StopAll: return "StopAll";
+        case AudioGraphNodeKind::StreamPlay: return "StreamPlay";
+        case AudioGraphNodeKind::EmitterCue: return "EmitterCue";
+    }
+    return "Unknown";
+}
+
+bool kindFromString(const std::string& s, AudioGraphNodeKind& out) {
+    if (s == "Trigger") { out = AudioGraphNodeKind::Trigger; return true; }
+    if (s == "PlayClip") { out = AudioGraphNodeKind::PlayClip; return true; }
+    if (s == "SetBusGain") { out = AudioGraphNodeKind::SetBusGain; return true; }
+    if (s == "ConfigureDuck") { out = AudioGraphNodeKind::ConfigureDuck; return true; }
+    if (s == "StopAll") { out = AudioGraphNodeKind::StopAll; return true; }
+    if (s == "StreamPlay") { out = AudioGraphNodeKind::StreamPlay; return true; }
+    if (s == "EmitterCue") { out = AudioGraphNodeKind::EmitterCue; return true; }
+    return false;
+}
+
+const char* busToString(ayt::audio::AudioBus b) {
+    using ayt::audio::AudioBus;
+    switch (b) {
+        case AudioBus::Master: return "Master";
+        case AudioBus::Music: return "Music";
+        case AudioBus::Sfx: return "Sfx";
+        case AudioBus::Ui: return "Ui";
+        case AudioBus::Voice: return "Voice";
+        default: break;
+    }
+    return "Sfx";
+}
+
+ayt::audio::AudioBus busFromString(const std::string& s) {
+    using ayt::audio::AudioBus;
+    if (s == "Master") return AudioBus::Master;
+    if (s == "Music") return AudioBus::Music;
+    if (s == "Ui") return AudioBus::Ui;
+    if (s == "Voice") return AudioBus::Voice;
+    return AudioBus::Sfx;
+}
+
+void serializeNodeFields(ISerializer& s, NodeDto& v) {
+    s.field("id", v.id);
+    s.field("kind", v.kind);
+    s.field("debugName", v.debugName);
+    s.field("name", v.name);
+    s.field("clip", v.clip);
+    s.field("bus", v.bus);
+    s.field("volume", v.volume);
+    s.field("loop", v.loop);
+    s.field("linearGain", v.linearGain);
+    s.field("depthDb", v.depthDb);
+    s.field("attackPerSec", v.attackPerSec);
+    s.field("releasePerSec", v.releasePerSec);
+    s.field("path", v.path);
+    s.field("entityName", v.entityName);
+    s.field("posX", v.posX);
+    s.field("posY", v.posY);
+    s.field("posZ", v.posZ);
+    s.field("spatialMode", v.spatialMode);
+}
+
+void serializeEdgeFields(ISerializer& s, EdgeDto& v) {
+    s.field("from", v.from);
+    s.field("to", v.to);
+}
+
+NodeDto nodeToDto(const AudioGraphNode& n) {
+    NodeDto d{};
+    d.id = n.id;
+    d.kind = kindToString(n.kind);
+    d.debugName = n.debugName;
+    switch (n.kind) {
+        case AudioGraphNodeKind::Trigger:
+            d.name = n.trigger.name;
+            break;
+        case AudioGraphNodeKind::PlayClip:
+            d.clip = n.playClip.clip;
+            d.bus = busToString(n.playClip.bus);
+            d.volume = n.playClip.volume;
+            d.loop = n.playClip.loop;
+            d.posX = n.playClip.spatial.position.x;
+            d.posY = n.playClip.spatial.position.y;
+            d.posZ = n.playClip.spatial.position.z;
+            d.spatialMode = static_cast<Int32>(n.playClip.spatial.mode);
+            break;
+        case AudioGraphNodeKind::SetBusGain:
+            d.bus = busToString(n.setBusGain.bus);
+            d.linearGain = n.setBusGain.linearGain;
+            break;
+        case AudioGraphNodeKind::ConfigureDuck:
+            d.depthDb = n.configureDuck.depthDb;
+            d.attackPerSec = n.configureDuck.attackPerSec;
+            d.releasePerSec = n.configureDuck.releasePerSec;
+            break;
+        case AudioGraphNodeKind::StopAll:
+            break;
+        case AudioGraphNodeKind::StreamPlay:
+            d.path = n.streamPlay.path;
+            d.bus = busToString(n.streamPlay.bus);
+            d.volume = n.streamPlay.volume;
+            d.loop = n.streamPlay.loop;
+            break;
+        case AudioGraphNodeKind::EmitterCue:
+            d.clip = n.emitterCue.clip;
+            d.entityName = n.emitterCue.entityName;
+            d.bus = busToString(n.emitterCue.bus);
+            d.volume = n.emitterCue.volume;
+            d.loop = n.emitterCue.loop;
+            break;
+    }
+    return d;
+}
+
+} // namespace
+
+GraphDto graphToDto(const AudioGraph& graph) {
+    GraphDto dto{};
+    dto.version = kAudioGraphFileVersion;
+    for (const AudioGraphNode& n : graph.nodes()) {
+        if (n.id == InvalidAudioGraphNodeId) {
+            continue;
+        }
+        dto.nodes.push_back(nodeToDto(n));
+    }
+    for (const AudioGraphEdge& e : graph.edges()) {
+        EdgeDto ed{};
+        ed.from = e.from;
+        ed.to = e.to;
+        dto.edges.push_back(ed);
+    }
+    return dto;
+}
+
+bool dtoToNodeAdd(AudioGraph& g, const NodeDto& d, AudioGraphNodeId& outId,
+                  std::string* outError) {
+    AudioGraphNodeKind kind{};
+    if (!kindFromString(d.kind, kind)) {
+        if (outError) {
+            *outError = "unknown node kind: " + d.kind;
+        }
+        return false;
+    }
+    switch (kind) {
+        case AudioGraphNodeKind::Trigger:
+            outId = g.addTrigger(d.name, d.debugName.empty() ? nullptr : d.debugName.c_str());
+            break;
+        case AudioGraphNodeKind::PlayClip: {
+            AudioGraphPlayClipParams p{};
+            p.clip = d.clip;
+            p.bus = busFromString(d.bus);
+            p.volume = d.volume;
+            p.loop = d.loop;
+            p.spatial.position = {d.posX, d.posY, d.posZ};
+            p.spatial.mode = static_cast<ayt::audio::SpatializationParams::Mode>(d.spatialMode);
+            outId = g.addPlayClip(p, d.debugName.empty() ? nullptr : d.debugName.c_str());
+            break;
+        }
+        case AudioGraphNodeKind::SetBusGain: {
+            AudioGraphSetBusGainParams p{};
+            p.bus = busFromString(d.bus);
+            p.linearGain = d.linearGain;
+            outId = g.addSetBusGain(p, d.debugName.empty() ? nullptr : d.debugName.c_str());
+            break;
+        }
+        case AudioGraphNodeKind::ConfigureDuck: {
+            AudioGraphConfigureDuckParams p{};
+            p.depthDb = d.depthDb;
+            p.attackPerSec = d.attackPerSec;
+            p.releasePerSec = d.releasePerSec;
+            outId = g.addConfigureDuck(p, d.debugName.empty() ? nullptr : d.debugName.c_str());
+            break;
+        }
+        case AudioGraphNodeKind::StopAll:
+            outId = g.addStopAll(d.debugName.empty() ? nullptr : d.debugName.c_str());
+            break;
+        case AudioGraphNodeKind::StreamPlay: {
+            AudioGraphStreamPlayParams p{};
+            p.path = d.path;
+            p.bus = busFromString(d.bus);
+            p.volume = d.volume;
+            p.loop = d.loop;
+            outId = g.addStreamPlay(p, d.debugName.empty() ? nullptr : d.debugName.c_str());
+            break;
+        }
+        case AudioGraphNodeKind::EmitterCue: {
+            AudioGraphEmitterCueParams p{};
+            p.clip = d.clip;
+            p.entityName = d.entityName;
+            p.bus = busFromString(d.bus);
+            p.volume = d.volume;
+            p.loop = d.loop;
+            outId = g.addEmitterCue(p, d.debugName.empty() ? nullptr : d.debugName.c_str());
+            break;
+        }
+    }
+    if (outId == InvalidAudioGraphNodeId) {
+        if (outError) {
+            *outError = "failed to materialize node kind " + d.kind;
+        }
+        return false;
+    }
+    return true;
+}
+
+} // namespace ayt::graph
+
+namespace ayt::serializer
+{
+
+template<>
+struct SerializerFor<ayt::graph::NodeDto, void> {
+    static void apply(ISerializer& s, ayt::graph::NodeDto& v, const char* name) {
+        if (name) {
+            s.beginObject(name);
+        }
+        // Field helpers live in ayt::graph TU; call via local lambda pattern —
+        // duplicate minimal field list here to keep linkage simple.
+        s.field("id", v.id);
+        s.field("kind", v.kind);
+        s.field("debugName", v.debugName);
+        s.field("name", v.name);
+        s.field("clip", v.clip);
+        s.field("bus", v.bus);
+        s.field("volume", v.volume);
+        s.field("loop", v.loop);
+        s.field("linearGain", v.linearGain);
+        s.field("depthDb", v.depthDb);
+        s.field("attackPerSec", v.attackPerSec);
+        s.field("releasePerSec", v.releasePerSec);
+        s.field("path", v.path);
+        s.field("entityName", v.entityName);
+        s.field("posX", v.posX);
+        s.field("posY", v.posY);
+        s.field("posZ", v.posZ);
+        s.field("spatialMode", v.spatialMode);
+        if (name) {
+            s.endObject();
+        }
+    }
+    static void applyRead(ISerializer& s, ayt::graph::NodeDto& v, const char* name) {
+        apply(s, v, name);
+    }
+};
+
+template<>
+struct SerializerFor<ayt::graph::EdgeDto, void> {
+    static void apply(ISerializer& s, ayt::graph::EdgeDto& v, const char* name) {
+        if (name) {
+            s.beginObject(name);
+        }
+        s.field("from", v.from);
+        s.field("to", v.to);
+        if (name) {
+            s.endObject();
+        }
+    }
+    static void applyRead(ISerializer& s, ayt::graph::EdgeDto& v, const char* name) {
+        apply(s, v, name);
+    }
+};
+
+template<>
+struct SerializerFor<ayt::graph::GraphDto, void> {
+    static void apply(ISerializer& s, ayt::graph::GraphDto& v, const char* name) {
+        s.beginObject(name);
+        s.field("version", v.version);
+        s.field("nodes", v.nodes);
+        s.field("edges", v.edges);
+        s.endObject();
+    }
+    static void applyRead(ISerializer& s, ayt::graph::GraphDto& v, const char* name) {
+        apply(s, v, name);
+    }
+};
+
+} // namespace ayt::serializer
+
+namespace ayt::graph
+{
+
+bool saveAudioGraphToString(const AudioGraph& graph, std::string& outJson,
+                            std::string* outError) {
+    using namespace ayt::serializer;
+    std::string err;
+    if (!graph.validate(&err)) {
+        if (outError) {
+            *outError = err;
+        }
+        return false;
+    }
+    GraphDto dto = graphToDto(graph);
+    auto writer = createSerializer(Format::Json, /*prettyPrint=*/true);
+    SerializerFor<GraphDto>::apply(*writer, dto, "ayagraph");
+    outJson = writer->output();
+    return !outJson.empty();
+}
+
+bool loadAudioGraphFromString(const std::string& json, AudioGraph& outGraph,
+                              std::string* outError) {
+    using namespace ayt::serializer;
+    GraphDto dto{};
+    auto reader = createSerializer(Format::Json);
+    reader->deserialize(json);
+    SerializerFor<GraphDto>::applyRead(*reader, dto, "ayagraph");
+
+    if (dto.version > kAudioGraphFileVersion) {
+        if (outError) {
+            *outError = "unsupported ayagraph version";
+        }
+        return false;
+    }
+
+    outGraph.clear();
+    std::unordered_map<UInt32, AudioGraphNodeId> idMap;
+    for (const NodeDto& n : dto.nodes) {
+        AudioGraphNodeId nid = InvalidAudioGraphNodeId;
+        if (!dtoToNodeAdd(outGraph, n, nid, outError)) {
+            outGraph.clear();
+            return false;
+        }
+        idMap[n.id] = nid;
+    }
+    for (const EdgeDto& e : dto.edges) {
+        const auto fromIt = idMap.find(e.from);
+        const auto toIt = idMap.find(e.to);
+        if (fromIt == idMap.end() || toIt == idMap.end()) {
+            if (outError) {
+                *outError = "edge references unknown node id";
+            }
+            outGraph.clear();
+            return false;
+        }
+        if (!outGraph.connect(fromIt->second, toIt->second)) {
+            if (outError) {
+                *outError = "failed to connect edge";
+            }
+            outGraph.clear();
+            return false;
+        }
+    }
+    std::string err;
+    if (!outGraph.validate(&err)) {
+        if (outError) {
+            *outError = err;
+        }
+        outGraph.clear();
+        return false;
+    }
+    return true;
+}
+
+bool saveAudioGraphToFile(const AudioGraph& graph, const std::string& path,
+                          std::string* outError) {
+    std::string json;
+    if (!saveAudioGraphToString(graph, json, outError)) {
+        return false;
+    }
+    ayt::io::File f(path, ayt::io::File::Mode::BinaryWrite);
+    if (!f.isOpen()) {
+        if (outError) {
+            *outError = "failed to open for write: " + path;
+        }
+        return false;
+    }
+    if (f.write(json.data(), json.size()) != json.size()) {
+        if (outError) {
+            *outError = "failed to write: " + path;
+        }
+        return false;
+    }
+    return true;
+}
+
+bool loadAudioGraphFromFile(const std::string& path, AudioGraph& outGraph,
+                            std::string* outError) {
+    ayt::io::File f(path, ayt::io::File::Mode::BinaryRead);
+    if (!f.isOpen()) {
+        if (outError) {
+            *outError = "failed to open for read: " + path;
+        }
+        return false;
+    }
+    const size_t n = f.size();
+    std::string json(n, '\0');
+    if (n > 0 && f.read(json.data(), n) != n) {
+        if (outError) {
+            *outError = "failed to read: " + path;
+        }
+        return false;
+    }
+    return loadAudioGraphFromString(json, outGraph, outError);
+}
+
+} // namespace ayt::graph
