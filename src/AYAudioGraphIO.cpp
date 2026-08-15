@@ -1,7 +1,7 @@
 #include <AYAudioGraphIO.h>
 
 #include <AYSerializer.h>
-#include <ayio/File.h>
+#include <AYIO/File.h>
 
 #include <cstdint>
 #include <unordered_map>
