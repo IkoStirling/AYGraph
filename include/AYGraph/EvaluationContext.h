@@ -1,5 +1,5 @@
 #pragma once
-// AYEvaluationContext.h - Context for node evaluation
+// AYGraph/EvaluationContext.h - Context for node evaluation
 
 #include <unordered_map>
 #include <vector>

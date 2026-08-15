@@ -58,7 +58,7 @@ Graph
 ## 使用示例
 
 ```cpp
-#include <AYGraph.h>
+#include <AYGraph/Graph.h>
 
 // 创建图
 Graph graph;
@@ -86,11 +86,11 @@ graph.serialize(serializer);
 ```
 AYGraph/
 ├── include/AYGraph/
-│   ├── AYGraph.h
-│   ├── Graph.h
-│   ├── Node.h
-│   ├── Pin.h
-│   └── Edge.h
+│   ├── AYGraph/Graph.h
+│   ├── AYGraph/Graph.h
+│   ├── AYGraph/Node.h
+│   ├── AYGraph/Pin.h
+│   └── AYGraph/Edge.h
 └── src/
     └── Graph.cpp
 ```

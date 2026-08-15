@@ -1,8 +1,8 @@
 #pragma once
-// AYVectorNodes.h - Vector operation nodes for AYGraph
+// AYGraph/VectorNodes.h - Vector operation nodes for AYGraph
 
-#include "AYNode.h"
-#include "AYPin.h"
+#include "AYGraph/Node.h"
+#include "AYGraph/Pin.h"
 
 namespace ayt::graph
 {

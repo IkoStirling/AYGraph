@@ -1,7 +1,7 @@
 #pragma once
-// AYAudioGraph.h — authored control graph (cue / mix program)
+// AYGraph/AudioGraph.h — authored control graph (cue / mix program)
 
-#include <AYAudioGraphTypes.h>
+#include <AYGraph/AudioGraphTypes.h>
 
 #include <string>
 #include <vector>

@@ -1,4 +1,4 @@
-#include <AYAudioGraph.h>
+#include <AYGraph/AudioGraph.h>
 
 #include <algorithm>
 #include <queue>

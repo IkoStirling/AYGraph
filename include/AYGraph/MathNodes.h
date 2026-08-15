@@ -1,8 +1,8 @@
 #pragma once
-// AYMathNodes.h - Math operation nodes for AYGraph
+// AYGraph/MathNodes.h - Math operation nodes for AYGraph
 
-#include "AYNode.h"
-#include "AYPin.h"
+#include "AYGraph/Node.h"
+#include "AYGraph/Pin.h"
 
 namespace ayt::graph
 {

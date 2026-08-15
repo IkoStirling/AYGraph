@@ -1,7 +1,7 @@
 #pragma once
-// AYAudioGraphRuntime.h — execute AudioGraph against AudioEngine (+ optional hosts)
+// AYGraph/AudioGraphRuntime.h — execute AudioGraph against AudioEngine (+ optional hosts)
 
-#include <AYAudioGraph.h>
+#include <AYGraph/AudioGraph.h>
 
 #include <string>
 #include <unordered_map>

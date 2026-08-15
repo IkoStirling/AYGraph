@@ -1,7 +1,7 @@
 // AYNode.cpp - Node base class implementation
 
-#include "AYNode.h"
-#include "AYEvaluationContext.h"
+#include "AYGraph/Node.h"
+#include "AYGraph/EvaluationContext.h"
 
 namespace ayt::graph
 {

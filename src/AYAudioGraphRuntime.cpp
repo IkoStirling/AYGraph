@@ -1,11 +1,11 @@
-#include <AYAudioGraphRuntime.h>
+#include <AYGraph/AudioGraphRuntime.h>
 
-#include <AYAudioEngine.h>
-#include <AYAudioSubSystem.h>
+#include <AYAudio/AudioEngine.h>
+#include <AYAudio/AudioSubSystem.h>
 #include <AYEntity.h>
-#include <AYWorld.h>
-#include <components/AYAudioEmitterComponent.h>
-#include <components/AYTransformComponent.h>
+#include <AYEntity/World.h>
+#include <AYAudio/components/AudioEmitterComponent.h>
+#include <AYEntity/components/TransformComponent.h>
 
 #include <algorithm>
 

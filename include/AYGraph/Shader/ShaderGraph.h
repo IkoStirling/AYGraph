@@ -1,8 +1,8 @@
 #pragma once
-// AYShaderGraph.h - Shader-specific graph extension
+// AYShaderAYGraph/Graph.h - Shader-specific graph extension
 
-#include "AYGraph.h"
-#include "AYShaderNode.h"
+#include "AYGraph/Graph.h"
+#include "AYGraph/Node.h"
 #include <unordered_map>
 #include <string>
 #include <variant>

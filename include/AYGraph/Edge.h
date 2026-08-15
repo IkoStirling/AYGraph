@@ -1,5 +1,5 @@
 #pragma once
-// AYEdge.h - Connection structure for AYGraph
+// AYGraph/Edge.h - Connection structure for AYGraph
 
 #include <cstdint>
 

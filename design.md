@@ -81,11 +81,11 @@ rt.trigger("combat");
 AYRuntime/AYGraph/
 ├── design.md
 ├── CMakeLists.txt
-├── AYGraph.h
+├── AYGraph/Graph.h
 ├── include/
-│   ├── AYAudioGraphTypes.h
-│   ├── AYAudioGraph.h
-│   └── AYAudioGraphRuntime.h
+│   ├── AYGraph/AudioGraphTypes.h
+│   ├── AYGraph/AudioGraph.h
+│   └── AYGraph/AudioGraphRuntime.h
 ├── src/
 │   ├── AYAudioGraph.cpp
 │   └── AYAudioGraphRuntime.cpp

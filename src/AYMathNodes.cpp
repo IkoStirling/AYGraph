@@ -1,7 +1,7 @@
 // AYMathNodes.cpp - Math operation nodes implementation
 
-#include "AYMath/MathNodes.h"
-#include "AYEvaluationContext.h"
+#include "AYGraph/MathNodes.h"
+#include "AYGraph/EvaluationContext.h"
 #include <cmath>
 
 namespace ayt::graph

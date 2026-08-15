@@ -1,6 +1,6 @@
 // AYNodeRegistry.cpp - Node registry implementation
 
-#include "AYNodeRegistry.h"
+#include "AYGraph/NodeRegistry.h"
 
 namespace ayt::graph
 {

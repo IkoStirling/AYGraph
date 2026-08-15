@@ -13,11 +13,10 @@ set(SRC_FILES
 )
 
 set(HEAD_FILES
-    AYGraph.h
-    include/AYAudioGraphTypes.h
-    include/AYAudioGraph.h
-    include/AYAudioGraphRuntime.h
-    include/AYAudioGraphIO.h
+    
+    include/AYGraph/AudioGraphTypes.h
+    include/AYGraph/AudioGraphRuntime.h
+    include/AYGraph/AudioGraphIO.h
 )
 
 add_library(${MODULE_NAME} STATIC ${SRC_FILES} ${HEAD_FILES})

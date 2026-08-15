@@ -1,7 +1,7 @@
 // AYGraph.cpp - Main Graph class implementation
 
-#include "AYGraph.h"
-#include "AYEvaluationContext.h"
+#include "AYGraph/Graph.h"
+#include "AYGraph/EvaluationContext.h"
 #include <algorithm>
 #include <unordered_set>
 

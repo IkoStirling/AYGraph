@@ -1,5 +1,5 @@
-#include <AYGraph.h>
-#include <AYAudio.h>
+#include <AYGraph/Graph.h>
+#include <AYResource/assetsImpl/Audio.h>
 
 #include "AYTest.h"
 

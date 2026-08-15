@@ -1,7 +1,7 @@
 #pragma once
-// AYNodeRegistry.h - Node registry for runtime node registration
+// AYGraph/NodeRegistry.h - Node registry for runtime node registration
 
-#include "AYNode.h"
+#include "AYGraph/Node.h"
 #include <functional>
 #include <string>
 #include <unordered_map>

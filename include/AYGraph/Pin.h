@@ -1,5 +1,5 @@
 #pragma once
-// AYPin.h - Pin type and structure for AYGraph
+// AYGraph/Pin.h - Pin type and structure for AYGraph
 
 #include <cstdint>
 #include <string>

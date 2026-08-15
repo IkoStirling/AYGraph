@@ -1,8 +1,8 @@
 #pragma once
-// AYNode.h - Node base class for AYGraph
+// AYGraph/Node.h - Node base class for AYGraph
 
-#include "AYPin.h"
-#include "AYEdge.h"
+#include "AYGraph/Pin.h"
+#include "AYGraph/Edge.h"
 #include <cstdint>
 #include <string>
 #include <vector>

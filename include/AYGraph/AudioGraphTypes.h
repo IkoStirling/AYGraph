@@ -1,7 +1,7 @@
 #pragma once
-// AYAudioGraphTypes.h — POD node / edge types for AudioGraph
+// AYGraph/AudioGraphTypes.h — POD node / edge types for AudioGraph
 
-#include <AYAudioTypes.h>
+#include <AYAudio/AudioTypes.h>
 
 #include <cstdint>
 #include <string>

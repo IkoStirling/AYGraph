@@ -1,7 +1,7 @@
 // AYVectorNodes.cpp - Vector operation nodes implementation
 
-#include "AYVectorNodes.h"
-#include "AYEvaluationContext.h"
+#include "AYGraph/VectorNodes.h"
+#include "AYGraph/EvaluationContext.h"
 
 namespace ayt::graph
 {

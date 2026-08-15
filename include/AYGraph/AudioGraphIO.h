@@ -1,7 +1,7 @@
 #pragma once
-// AYAudioGraphIO.h — .ayagraph JSON save/load (v0.5) via AYSerializer
+// AYGraph/AudioGraphIO.h — .ayagraph JSON save/load (v0.5) via AYSerializer
 
-#include <AYAudioGraph.h>
+#include <AYGraph/AudioGraph.h>
 
 #include <string>
 

@@ -1,8 +1,8 @@
 #pragma once
-// AYShaderNode.h - Shader node types for AYGraph
+// AYGraph/Shader/AYGraph/Shader/ShaderAYGraph/AYGraph/Node.h - Shader node types for AYGraph
 
-#include "AYNode.h"
-#include "AYPin.h"
+#include "AYGraph/Node.h"
+#include "AYGraph/Pin.h"
 
 namespace ayt::graph::shader
 {
