@@ -1,7 +1,7 @@
 // AYShaderGraph.cpp - Shader graph implementation
 
-#include "Shader/AYShaderAYGraph/Graph.h"
-#include "AYGraph/Node.h"
+#include "AYGraph/Shader/ShaderGraph.h"
+#include "AYGraph/Shader/ShaderNode.h"
 
 namespace ayt::graph::shader
 {
