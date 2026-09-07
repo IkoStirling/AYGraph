@@ -31,7 +31,7 @@ target_link_libraries(${MODULE_NAME} PUBLIC
     AYAudio
     AYSerializer
     AYIO
-    AYEntity
+    AYEntityCore
 )
 
 target_compile_features(${MODULE_NAME} PRIVATE cxx_std_20)
