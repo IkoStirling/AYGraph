@@ -41,7 +41,9 @@ target_compile_definitions(${MODULE_NAME} PRIVATE
     WIN32_LEAN_AND_MEAN
 )
 
-enable_testing()
-add_subdirectory(unittest)
+if(NOT DEFINED BUILD_TESTING OR BUILD_TESTING)
+    enable_testing()
+    add_subdirectory(unittest)
+endif()
 
 message(STATUS "AYGraph v0.1.0 (AudioGraph control cues on AYAudio) — see ${CMAKE_CURRENT_SOURCE_DIR}/design.md")
