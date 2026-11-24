@@ -38,6 +38,13 @@ AudioClipId registerTone(AudioEngine& engine) {
 } // namespace
 
 TEST_SUITE(AudioGraphTests)
+TEST_CASE(exhausted_ids_leave_graph_unchanged) {
+    AudioGraph graph;
+    for (unsigned i=1; i<65536; ++i) CHECK(graph.addStopAll() == i);
+    CHECK(graph.find(65535) != nullptr);
+    CHECK(graph.addTrigger("exhausted") == InvalidAudioGraphNodeId);
+    CHECK(graph.nodes().size() == 65536);
+}
 
     TEST_CASE(ValidateRejectsDuplicateTriggers) {
         AudioGraph g;

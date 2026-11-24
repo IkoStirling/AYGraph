@@ -28,6 +28,7 @@ struct NodeDto {
     Float32 posY = 0.0f;
     Float32 posZ = 0.0f;
     Int32 spatialMode = 0;
+    ayt::audio::SpatializationParams spatial;
 };
 
 struct EdgeDto {
@@ -111,6 +112,42 @@ void serializeNodeFields(ISerializer& s, NodeDto& v) {
     s.field("posY", v.posY);
     s.field("posZ", v.posZ);
     s.field("spatialMode", v.spatialMode);
+    if (v.kind != "PlayClip" || (s.isReading() && !s.isFieldPending("spatial"))) return;
+    s.beginObject("spatial");
+    auto& spatial = v.spatial;
+    auto attenuation = static_cast<UInt8>(spatial.attenuation);
+    s.field("attenuation", attenuation);
+    spatial.attenuation = static_cast<decltype(spatial.attenuation)>(attenuation);
+    s.field("velocityX", spatial.velocity.x);
+    s.field("velocityY", spatial.velocity.y);
+    s.field("velocityZ", spatial.velocity.z);
+    s.field("forwardX", spatial.forward.x);
+    s.field("forwardY", spatial.forward.y);
+    s.field("forwardZ", spatial.forward.z);
+    s.field("referenceDistance", spatial.referenceDistance);
+    s.field("maxDistance", spatial.maxDistance);
+    s.field("rolloffFactor", spatial.rolloffFactor);
+    s.field("minGain", spatial.minGain);
+    s.field("maxGain", spatial.maxGain);
+    s.field("stereoPan", spatial.stereoPan);
+    s.field("spatialBlend", spatial.spatialBlend);
+    s.field("innerConeAngleDeg", spatial.innerConeAngleDeg);
+    s.field("outerConeAngleDeg", spatial.outerConeAngleDeg);
+    s.field("outerConeGain", spatial.outerConeGain);
+    s.field("airAbsorptionGainPerMeter", spatial.airAbsorptionGainPerMeter);
+    s.field("occlusion", spatial.occlusion);
+    s.field("obstruction", spatial.obstruction);
+    s.field("occlusionLowPassHz", spatial.occlusionLowPassHz);
+    s.field("reverbSend", spatial.reverbSend);
+    s.field("environmentPreset", spatial.environmentPreset);
+    s.field("sourceRadius", spatial.sourceRadius);
+    s.field("priority", spatial.priority);
+    s.field("curveCount", spatial.customCurveCount);
+    for (unsigned i = 0; i < std::min<unsigned>(spatial.customCurveCount, spatial.kMaxCustomCurvePoints); ++i) {
+        s.field(("distance" + std::to_string(i)).c_str(), spatial.customCurve[i].distance);
+        s.field(("gain" + std::to_string(i)).c_str(), spatial.customCurve[i].gain);
+    }
+    s.endObject();
 }
 
 void serializeEdgeFields(ISerializer& s, EdgeDto& v) {
@@ -132,6 +169,7 @@ NodeDto nodeToDto(const AudioGraphNode& n) {
             d.bus = busToString(n.playClip.bus);
             d.volume = n.playClip.volume;
             d.loop = n.playClip.loop;
+            d.spatial = n.playClip.spatial;
             d.posX = n.playClip.spatial.position.x;
             d.posY = n.playClip.spatial.position.y;
             d.posZ = n.playClip.spatial.position.z;
@@ -204,6 +242,7 @@ bool dtoToNodeAdd(AudioGraph& g, const NodeDto& d, AudioGraphNodeId& outId,
             p.bus = busFromString(d.bus);
             p.volume = d.volume;
             p.loop = d.loop;
+            p.spatial = d.spatial;
             p.spatial.position = {d.posX, d.posY, d.posZ};
             p.spatial.mode = static_cast<ayt::audio::SpatializationParams::Mode>(d.spatialMode);
             outId = g.addPlayClip(p, d.debugName.empty() ? nullptr : d.debugName.c_str());
@@ -267,26 +306,7 @@ struct SerializerFor<ayt::graph::NodeDto, void> {
         if (name) {
             s.beginObject(name);
         }
-        // Field helpers live in ayt::graph TU; call via local lambda pattern —
-        // duplicate minimal field list here to keep linkage simple.
-        s.field("id", v.id);
-        s.field("kind", v.kind);
-        s.field("debugName", v.debugName);
-        s.field("name", v.name);
-        s.field("clip", v.clip);
-        s.field("bus", v.bus);
-        s.field("volume", v.volume);
-        s.field("loop", v.loop);
-        s.field("linearGain", v.linearGain);
-        s.field("depthDb", v.depthDb);
-        s.field("attackPerSec", v.attackPerSec);
-        s.field("releasePerSec", v.releasePerSec);
-        s.field("path", v.path);
-        s.field("entityName", v.entityName);
-        s.field("posX", v.posX);
-        s.field("posY", v.posY);
-        s.field("posZ", v.posZ);
-        s.field("spatialMode", v.spatialMode);
+        ayt::graph::serializeNodeFields(s, v);
         if (name) {
             s.endObject();
         }
@@ -355,7 +375,15 @@ bool loadAudioGraphFromString(const std::string& json, AudioGraph& outGraph,
     GraphDto dto{};
     auto reader = createSerializer(Format::Json);
     reader->deserialize(json);
+    if (auto error = reader->lastError(); !error.ok()) {
+        if (outError) *outError = error.message;
+        return false;
+    }
     SerializerFor<GraphDto>::applyRead(*reader, dto, "ayagraph");
+    if (auto error = reader->lastError(); !error.ok()) {
+        if (outError) *outError = error.message;
+        return false;
+    }
 
     if (dto.version > kAudioGraphFileVersion) {
         if (outError) {
@@ -364,12 +392,11 @@ bool loadAudioGraphFromString(const std::string& json, AudioGraph& outGraph,
         return false;
     }
 
-    outGraph.clear();
+    AudioGraph candidate;
     std::unordered_map<UInt32, AudioGraphNodeId> idMap;
     for (const NodeDto& n : dto.nodes) {
         AudioGraphNodeId nid = InvalidAudioGraphNodeId;
-        if (!dtoToNodeAdd(outGraph, n, nid, outError)) {
-            outGraph.clear();
+        if (!dtoToNodeAdd(candidate, n, nid, outError)) {
             return false;
         }
         idMap[n.id] = nid;
@@ -381,25 +408,23 @@ bool loadAudioGraphFromString(const std::string& json, AudioGraph& outGraph,
             if (outError) {
                 *outError = "edge references unknown node id";
             }
-            outGraph.clear();
             return false;
         }
-        if (!outGraph.connect(fromIt->second, toIt->second)) {
+        if (!candidate.connect(fromIt->second, toIt->second)) {
             if (outError) {
                 *outError = "failed to connect edge";
             }
-            outGraph.clear();
             return false;
         }
     }
     std::string err;
-    if (!outGraph.validate(&err)) {
+    if (!candidate.validate(&err)) {
         if (outError) {
             *outError = err;
         }
-        outGraph.clear();
         return false;
     }
+    outGraph = std::move(candidate);
     return true;
 }
 

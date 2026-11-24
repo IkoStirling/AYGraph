@@ -10,13 +10,16 @@ namespace ayt::graph
 
 namespace {
 
+constexpr AudioGraphNodeId kNodeLimit = 65536;
+
 bool isValidId(AudioGraphNodeId id, size_t nodeCount) {
-    return id != InvalidAudioGraphNodeId && id < nodeCount && id < 65536;
+    return id != InvalidAudioGraphNodeId && id < nodeCount && id < kNodeLimit;
 }
 
 } // namespace
 
 AudioGraphNodeId AudioGraph::_alloc(AudioGraphNodeKind kind, const char* debugName) {
+    if (_nextId >= kNodeLimit) return InvalidAudioGraphNodeId;
     const AudioGraphNodeId id = _nextId++;
     if (_nodes.size() <= id) {
         _nodes.resize(static_cast<size_t>(id) + 1);
@@ -40,6 +43,7 @@ AudioGraphNodeId AudioGraph::addTrigger(const std::string& name, const char* deb
         return InvalidAudioGraphNodeId;
     }
     const AudioGraphNodeId id = _alloc(AudioGraphNodeKind::Trigger, debugName);
+    if (id == InvalidAudioGraphNodeId) return id;
     _nodes[id].trigger.name = name;
     if (_nodes[id].debugName.empty()) {
         _nodes[id].debugName = name;
@@ -50,6 +54,7 @@ AudioGraphNodeId AudioGraph::addTrigger(const std::string& name, const char* deb
 AudioGraphNodeId AudioGraph::addPlayClip(const AudioGraphPlayClipParams& params,
                                         const char* debugName) {
     const AudioGraphNodeId id = _alloc(AudioGraphNodeKind::PlayClip, debugName);
+    if (id == InvalidAudioGraphNodeId) return id;
     _nodes[id].playClip = params;
     return id;
 }
@@ -57,6 +62,7 @@ AudioGraphNodeId AudioGraph::addPlayClip(const AudioGraphPlayClipParams& params,
 AudioGraphNodeId AudioGraph::addSetBusGain(const AudioGraphSetBusGainParams& params,
                                           const char* debugName) {
     const AudioGraphNodeId id = _alloc(AudioGraphNodeKind::SetBusGain, debugName);
+    if (id == InvalidAudioGraphNodeId) return id;
     _nodes[id].setBusGain = params;
     return id;
 }
@@ -64,6 +70,7 @@ AudioGraphNodeId AudioGraph::addSetBusGain(const AudioGraphSetBusGainParams& par
 AudioGraphNodeId AudioGraph::addConfigureDuck(const AudioGraphConfigureDuckParams& params,
                                              const char* debugName) {
     const AudioGraphNodeId id = _alloc(AudioGraphNodeKind::ConfigureDuck, debugName);
+    if (id == InvalidAudioGraphNodeId) return id;
     _nodes[id].configureDuck = params;
     return id;
 }
@@ -78,6 +85,7 @@ AudioGraphNodeId AudioGraph::addStreamPlay(const AudioGraphStreamPlayParams& par
         return InvalidAudioGraphNodeId;
     }
     const AudioGraphNodeId id = _alloc(AudioGraphNodeKind::StreamPlay, debugName);
+    if (id == InvalidAudioGraphNodeId) return id;
     _nodes[id].streamPlay = params;
     return id;
 }
@@ -88,6 +96,7 @@ AudioGraphNodeId AudioGraph::addEmitterCue(const AudioGraphEmitterCueParams& par
         return InvalidAudioGraphNodeId;
     }
     const AudioGraphNodeId id = _alloc(AudioGraphNodeKind::EmitterCue, debugName);
+    if (id == InvalidAudioGraphNodeId) return id;
     _nodes[id].emitterCue = params;
     return id;
 }

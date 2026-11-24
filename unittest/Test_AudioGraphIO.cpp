@@ -52,6 +52,9 @@ TEST_SUITE(AudioGraphIOTests)
         play.clip = 3;
         play.bus = AudioBus::Sfx;
         play.volume = 0.8f;
+        play.spatial.stereoPan = 0.75f;
+        play.spatial.reverbSend = 0.5f;
+        play.spatial.maxDistance = 44.f;
         const auto p = g.addPlayClip(play);
         AudioGraphSetBusGainParams gain{};
         gain.bus = AudioBus::Music;
@@ -75,6 +78,12 @@ TEST_SUITE(AudioGraphIOTests)
         AudioGraph loaded;
         CHECK(loadAudioGraphFromString(json, loaded, &err));
         CHECK(loaded.validate(&err));
+        CHECK(loaded.find(p)->playClip.spatial.stereoPan == 0.75f);
+        CHECK(loaded.find(p)->playClip.spatial.reverbSend == 0.5f);
+        CHECK(loaded.find(p)->playClip.spatial.maxDistance == 44.f);
+        CHECK(!loadAudioGraphFromString("{", loaded, &err));
+        CHECK(!err.empty());
+        CHECK(loaded.find(p) != nullptr);
 
         // Re-load into runtime and fire.
         AudioEngine engine;
