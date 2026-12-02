@@ -35,13 +35,13 @@ public:
 
     bool isLoaded() const { return !_nodes.empty(); }
 
-    // Fire a Trigger node by name; executes reachable subgraph this call.
+    // Fire a Trigger node by name; each reachable node runs after its reachable inputs.
     bool trigger(const std::string& triggerName);
 
     uint32_t lastExecutedCount() const { return _lastExecuted; }
 
 private:
-    void _executeNode(AudioGraphNodeId id, std::vector<uint8_t>& visited);
+    void _executeNode(AudioGraphNodeId id);
 
     ayt::audio::AudioEngine* _engine = nullptr;
     ayt::audio::AudioSubSystem* _subSystem = nullptr;

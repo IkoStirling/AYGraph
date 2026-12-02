@@ -7,6 +7,7 @@
 
 #include "AYTest.h"
 
+#include <algorithm>
 #include <vector>
 
 using namespace ayt::graph;
@@ -113,6 +114,41 @@ TEST_CASE(exhausted_ids_leave_graph_unchanged) {
         CHECK(!rt.trigger("missing"));
 
         engine.shutdown();
+    }
+
+    TEST_CASE(JoinedNodeWaitsForEveryReachableInput) {
+        for (const bool gainFirst : {true, false}) {
+            AudioEngine engine;
+            CHECK(engine.initialize(defaultSettings()));
+            AudioGraph graph;
+            const auto trigger = graph.addTrigger("joined");
+            const auto other = graph.addTrigger("other");
+            AudioGraphSetBusGainParams gain{};
+            gain.linearGain = 0.5f;
+            const auto first = gainFirst ? graph.addSetBusGain(gain) : graph.addStopAll();
+            const auto second = gainFirst ? graph.addStopAll() : graph.addSetBusGain(gain);
+            AudioGraphPlayClipParams play{};
+            play.clip = registerTone(engine);
+            play.loop = true;
+            const auto joined = graph.addPlayClip(play);
+            CHECK(graph.connect(trigger, first));
+            CHECK(graph.connect(trigger, second));
+            CHECK(graph.connect(first, joined));
+            CHECK(graph.connect(second, joined));
+            CHECK(graph.connect(other, joined));
+
+            AudioGraphRuntime runtime;
+            runtime.bind(&engine);
+            CHECK(runtime.load(graph));
+            CHECK(runtime.trigger("joined"));
+            CHECK(runtime.lastExecutedCount() == 4u);
+            engine.submitFrame(0.0f);
+            CHECK(engine.activeVoiceCount() == 1u);
+            float mixed[64]{};
+            engine.render(mixed, 32);
+            CHECK(std::ranges::any_of(mixed, [](float sample) { return sample > 0.0f; }));
+            engine.shutdown();
+        }
     }
 
     TEST_CASE(EmitterCueUsesTheWorldPositionOfAParentedEntity) {

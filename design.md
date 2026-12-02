@@ -34,6 +34,7 @@
 ### 2.1 Control graph (not audio-rate)
 
 Nodes execute in **topological order** along control edges when a **Trigger** fires. Multiple outgoing edges = parallel actions in the same tick (order among siblings = node id ascending).
+A node with multiple incoming edges waits for every predecessor reachable from the active Trigger. Incoming edges from other triggers never defer an otherwise ready node.
 
 ```
 [Trigger "combat"]──┬──► [PlayClip SFX]

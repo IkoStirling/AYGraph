@@ -65,19 +65,8 @@ bool AudioGraphRuntime::load(const AudioGraph& graph, std::string* outError) {
     return true;
 }
 
-void AudioGraphRuntime::_executeNode(AudioGraphNodeId id, std::vector<uint8_t>& visited) {
-    if (id == InvalidAudioGraphNodeId || id >= _nodes.size() || id >= visited.size()) {
-        return;
-    }
-    if (visited[id]) {
-        return;
-    }
-    visited[id] = 1;
-
+void AudioGraphRuntime::_executeNode(AudioGraphNodeId id) {
     const AudioGraphNode& n = _nodes[id];
-    if (n.id == InvalidAudioGraphNodeId) {
-        return;
-    }
 
     switch (n.kind) {
         case AudioGraphNodeKind::Trigger:
@@ -144,12 +133,6 @@ void AudioGraphRuntime::_executeNode(AudioGraphNodeId id, std::vector<uint8_t>& 
         }
     }
     ++_lastExecuted;
-
-    if (id < _out.size()) {
-        for (AudioGraphNodeId child : _out[id]) {
-            _executeNode(child, visited);
-        }
-    }
 }
 
 bool AudioGraphRuntime::trigger(const std::string& triggerName) {
@@ -162,8 +145,32 @@ bool AudioGraphRuntime::trigger(const std::string& triggerName) {
         return false;
     }
 
-    std::vector<uint8_t> visited(_nodes.size(), 0);
-    _executeNode(it->second, visited);
+    const AudioGraphNodeId root = it->second;
+    std::vector<std::size_t> remainingInputs(_nodes.size(), 0);
+    std::vector<AudioGraphNodeId> pending{root};
+    // Only edges reached by this trigger contribute to the input counts.
+    for (std::size_t i = 0; i < pending.size(); ++i) {
+        for (const auto child : _out[pending[i]]) {
+            if (remainingInputs[child]++ == 0) {
+                pending.push_back(child);
+            }
+        }
+    }
+
+    pending.clear();
+    pending.push_back(root);
+    while (!pending.empty()) {
+        const auto node = pending.back();
+        pending.pop_back();
+        _executeNode(node);
+        const auto& children = _out[node];
+        // The stack visits ready siblings in ascending node order.
+        for (auto child = children.rbegin(); child != children.rend(); ++child) {
+            if (--remainingInputs[*child] == 0) {
+                pending.push_back(*child);
+            }
+        }
+    }
     return _lastExecuted > 0;
 }
 
