@@ -19,7 +19,7 @@ enum class AudioGraphNodeKind : uint8_t {
     ConfigureDuck,
     StopAll,
     StreamPlay,   // v0.5 / v1: long BGM via AudioSubSystem::playStreamingFile
-    EmitterCue,   // v1: play through named entity's AudioEmitter + Transform
+    EmitterCue,   // v1: play using the named entity's AudioEmitter and world position
 };
 
 struct AudioGraphTriggerParams {

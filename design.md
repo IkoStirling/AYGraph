@@ -50,6 +50,7 @@ Nodes execute in **topological order** along control edges when a **Trigger** fi
 | `SetBusGain` | `bus`, `linearGain` | `setBusGain()` |
 | `ConfigureDuck` | `depthDb`, `attack`, `release` | `setDucking()` |
 | `StopAll` | — | `stopAll()` |
+| `EmitterCue` | Named entity, clip, bus, volume, loop | `play()` from the entity's world position when it has a spatial pose |
 
 ### 2.3 Runtime
 

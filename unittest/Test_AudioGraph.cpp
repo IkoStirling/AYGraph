@@ -1,6 +1,9 @@
 #include <AYGraph/AudioGraph.h>
 #include <AYGraph/AudioGraphRuntime.h>
 #include <AYAudio.h>
+#include <AYEntity/EntityImpl.h>
+#include <AYEntity/World.h>
+#include <AYEntity/components/TransformComponent.h>
 
 #include "AYTest.h"
 
@@ -110,6 +113,57 @@ TEST_CASE(exhausted_ids_leave_graph_unchanged) {
         CHECK(!rt.trigger("missing"));
 
         engine.shutdown();
+    }
+
+    TEST_CASE(EmitterCueUsesTheWorldPositionOfAParentedEntity) {
+        auto& world = ayt::entity::World::instance();
+        CHECK(world.initialize());
+        auto* parent = world.createSpatialEntity();
+        auto* emitter = world.createSpatialEntity();
+        CHECK(parent != nullptr);
+        CHECK(emitter != nullptr);
+        if (parent == nullptr || emitter == nullptr) {
+            world.shutdown();
+            return;
+        }
+        parent->getComponent<ayt::entity::Transform>()->position = {100, 0, 0};
+        emitter->getComponent<ayt::entity::Transform>()->position = {3, 0, 0};
+        emitter->setName("graph-cue-emitter");
+
+        const auto settings = defaultSettings();
+        AudioEngine engine;
+        CHECK(engine.initialize(settings));
+        AudioGraph graph;
+        const auto trigger = graph.addTrigger("ring");
+        AudioGraphEmitterCueParams cue{};
+        cue.clip = registerTone(engine);
+        cue.entityName = "graph-cue-emitter";
+        cue.loop = true;
+        CHECK(graph.connect(trigger, graph.addEmitterCue(cue)));
+        AudioGraphRuntime runtime;
+        runtime.bind(&engine);
+        runtime.bindWorld(&world);
+        CHECK(runtime.load(graph));
+
+        const auto checkVoicePosition = [&](float expectedX) {
+            CHECK(runtime.trigger("ring"));
+            bool found = false;
+            for (uint32_t i = 0; i < settings.maxVoices; ++i) {
+                if (const auto* voice = engine.voiceAt(i); voice && voice->clip == cue.clip) {
+                    CHECK(voice->spatial.mode == SpatializationParams::Mode::World);
+                    CHECK_FLOAT_EQ(voice->spatial.position.x, expectedX, 1e-4f);
+                    found = true;
+                }
+            }
+            CHECK(found);
+            engine.stopAll();
+            engine.submitFrame(0.0f);
+        };
+        checkVoicePosition(3.0f);
+        CHECK(emitter->setSpatialParent(parent));
+        checkVoicePosition(103.0f);
+        engine.shutdown();
+        world.shutdown();
     }
 
     TEST_CASE(ConfigureDuckAndStopAll) {

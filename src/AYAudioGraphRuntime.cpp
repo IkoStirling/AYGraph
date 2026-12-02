@@ -5,7 +5,6 @@
 #include <AYEntity.h>
 #include <AYEntity/World.h>
 #include <AYAudio/components/AudioEmitterComponent.h>
-#include <AYEntity/components/TransformComponent.h>
 
 #include <algorithm>
 
@@ -131,9 +130,11 @@ void AudioGraphRuntime::_executeNode(AudioGraphNodeId id, std::vector<uint8_t>& 
                     clip = emitter->clip;
                 }
             }
-            if (ayt::entity::Transform* xf = ent->getComponent<ayt::entity::Transform>()) {
+            ayt::math::FVector3 worldPosition;
+            ayt::math::FQuaternion worldRotation;
+            if (ent->worldPose(worldPosition, worldRotation)) {
                 spatial.mode = ayt::audio::SpatializationParams::Mode::World;
-                spatial.position = xf->position;
+                spatial.position = worldPosition;
                 spatial.spatialBlend = 1.0f;
             }
             if (clip != ayt::audio::InvalidClipId) {
