@@ -195,9 +195,9 @@ bool AudioGraph::validate(std::string* outError) const {
             }
         }
         if (n.kind == AudioGraphNodeKind::PlayClip) {
-            if (n.playClip.clip == ayt::audio::InvalidClipId) {
+            if (n.playClip.clip == ayt::audio::InvalidClipId && n.playClip.clipKey.empty()) {
                 if (outError) {
-                    *outError = "PlayClip node missing clip id";
+                    *outError = "PlayClip node missing clip id or asset key";
                 }
                 return false;
             }

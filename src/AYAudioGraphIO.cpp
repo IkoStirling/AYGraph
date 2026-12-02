@@ -15,6 +15,7 @@ struct NodeDto {
     std::string debugName;
     std::string name;
     UInt32 clip = 0;
+    std::string clipKey;
     std::string bus;
     Float32 volume = 1.0f;
     bool loop = false;
@@ -100,7 +101,12 @@ void serializeNodeFields(ISerializer& s, NodeDto& v) {
     s.field("kind", v.kind);
     s.field("debugName", v.debugName);
     s.field("name", v.name);
-    s.field("clip", v.clip);
+    if (v.kind != "PlayClip" || (s.isReading() && s.isFieldPending("clip"))) {
+        s.field("clip", v.clip);
+    }
+    if (v.kind == "PlayClip" && (!s.isReading() || s.isFieldPending("clipKey"))) {
+        s.field("clipKey", v.clipKey);
+    }
     s.field("bus", v.bus);
     s.field("volume", v.volume);
     s.field("loop", v.loop);
@@ -167,7 +173,7 @@ NodeDto nodeToDto(const AudioGraphNode& n) {
             d.name = n.trigger.name;
             break;
         case AudioGraphNodeKind::PlayClip:
-            d.clip = n.playClip.clip;
+            d.clipKey = n.playClip.clipKey;
             d.bus = busToString(n.playClip.bus);
             d.volume = n.playClip.volume;
             d.loop = n.playClip.loop;
@@ -225,8 +231,9 @@ GraphDto graphToDto(const AudioGraph& graph) {
     return dto;
 }
 
-bool dtoToNodeAdd(AudioGraph& g, const NodeDto& d, AudioGraphNodeId& outId,
-                  std::string* outError) {
+bool dtoToNodeAdd(AudioGraph& g, const NodeDto& d, int version,
+                  const LegacyAudioGraphClipKeys& legacyKeys,
+                  AudioGraphNodeId& outId, std::string* outError) {
     AudioGraphNodeKind kind{};
     if (!kindFromString(d.kind, kind)) {
         if (outError) {
@@ -240,7 +247,21 @@ bool dtoToNodeAdd(AudioGraph& g, const NodeDto& d, AudioGraphNodeId& outId,
             break;
         case AudioGraphNodeKind::PlayClip: {
             AudioGraphPlayClipParams p{};
-            p.clip = d.clip;
+            if (version < 2) {
+                const auto key = legacyKeys.find(d.clip);
+                if (key == legacyKeys.end() || key->second.empty()) {
+                    if (outError) *outError = "legacy PlayClip slot " + std::to_string(d.clip) +
+                        " needs an asset key from the original host";
+                    return false;
+                }
+                p.clipKey = key->second;
+            } else {
+                if (d.clipKey.empty() || d.clip != ayt::audio::InvalidClipId) {
+                    if (outError) *outError = "saved PlayClip requires an asset key";
+                    return false;
+                }
+                p.clipKey = d.clipKey;
+            }
             p.bus = busFromString(d.bus);
             p.volume = d.volume;
             p.loop = d.loop;
@@ -364,6 +385,12 @@ bool saveAudioGraphToString(const AudioGraph& graph, std::string& outJson,
         }
         return false;
     }
+    for (const auto& node : graph.nodes()) {
+        if (node.kind == AudioGraphNodeKind::PlayClip && node.playClip.clipKey.empty()) {
+            if (outError) *outError = "saving PlayClip requires an asset key";
+            return false;
+        }
+    }
     GraphDto dto = graphToDto(graph);
     auto writer = createSerializer(Format::Json, /*prettyPrint=*/true);
     SerializerFor<GraphDto>::apply(*writer, dto, "ayagraph");
@@ -372,6 +399,12 @@ bool saveAudioGraphToString(const AudioGraph& graph, std::string& outJson,
 }
 
 bool loadAudioGraphFromString(const std::string& json, AudioGraph& outGraph,
+                              std::string* outError) {
+    return loadAudioGraphFromString(json, outGraph, LegacyAudioGraphClipKeys{}, outError);
+}
+
+bool loadAudioGraphFromString(const std::string& json, AudioGraph& outGraph,
+                              const LegacyAudioGraphClipKeys& legacyKeys,
                               std::string* outError) {
     using namespace ayt::serializer;
     GraphDto dto{};
@@ -398,7 +431,7 @@ bool loadAudioGraphFromString(const std::string& json, AudioGraph& outGraph,
     std::unordered_map<UInt32, AudioGraphNodeId> idMap;
     for (const NodeDto& n : dto.nodes) {
         AudioGraphNodeId nid = InvalidAudioGraphNodeId;
-        if (!dtoToNodeAdd(candidate, n, nid, outError)) {
+        if (!dtoToNodeAdd(candidate, n, dto.version, legacyKeys, nid, outError)) {
             return false;
         }
         if (!idMap.emplace(n.id, nid).second) {
@@ -457,6 +490,12 @@ bool saveAudioGraphToFile(const AudioGraph& graph, const std::string& path,
 
 bool loadAudioGraphFromFile(const std::string& path, AudioGraph& outGraph,
                             std::string* outError) {
+    return loadAudioGraphFromFile(path, outGraph, LegacyAudioGraphClipKeys{}, outError);
+}
+
+bool loadAudioGraphFromFile(const std::string& path, AudioGraph& outGraph,
+                            const LegacyAudioGraphClipKeys& legacyKeys,
+                            std::string* outError) {
     ayt::io::File f(path, ayt::io::File::Mode::BinaryRead);
     if (!f.isOpen()) {
         if (outError) {
@@ -472,7 +511,7 @@ bool loadAudioGraphFromFile(const std::string& path, AudioGraph& outGraph,
         }
         return false;
     }
-    return loadAudioGraphFromString(json, outGraph, outError);
+    return loadAudioGraphFromString(json, outGraph, legacyKeys, outError);
 }
 
 } // namespace ayt::graph

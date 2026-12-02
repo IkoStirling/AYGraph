@@ -7,12 +7,17 @@
 #include <AYAudio/components/AudioEmitterComponent.h>
 
 #include <algorithm>
+#include <utility>
 
 namespace ayt::graph
 {
 
 void AudioGraphRuntime::bind(ayt::audio::AudioEngine* engine) {
     _engine = engine;
+}
+
+void AudioGraphRuntime::bindClipResolver(ClipResolver resolver) {
+    _clipResolver = std::move(resolver);
 }
 
 void AudioGraphRuntime::bindSubSystem(ayt::audio::AudioSubSystem* sub) {
@@ -71,12 +76,18 @@ void AudioGraphRuntime::_executeNode(AudioGraphNodeId id) {
     switch (n.kind) {
         case AudioGraphNodeKind::Trigger:
             break;
-        case AudioGraphNodeKind::PlayClip:
-            if (_engine) {
-                _engine->play(n.playClip.clip, n.playClip.bus, n.playClip.spatial,
+        case AudioGraphNodeKind::PlayClip: {
+            if (!_engine) break;
+            auto clip = n.playClip.clip;
+            if (!n.playClip.clipKey.empty()) {
+                clip = _clipResolver ? _clipResolver(n.playClip.clipKey) : ayt::audio::InvalidClipId;
+            }
+            if (clip != ayt::audio::InvalidClipId) {
+                _engine->play(clip, n.playClip.bus, n.playClip.spatial,
                               n.playClip.volume, n.playClip.loop);
             }
             break;
+        }
         case AudioGraphNodeKind::SetBusGain:
             if (_engine) {
                 _engine->setBusGain(n.setBusGain.bus, n.setBusGain.linearGain);

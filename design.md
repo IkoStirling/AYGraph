@@ -64,7 +64,14 @@ CHECK(rt.load(graph));
 rt.trigger("combat");
 ```
 
-`load()` validates: unique trigger names, no cycles, PlayClip has non-zero clip id (warn-only if clip missing at trigger time).
+`load()` validates unique trigger names, an acyclic graph and a clip ID or asset
+key for each PlayClip. Saved PlayClip nodes use an asset key. Bind a resolver
+with `AudioGraphRuntime::bindClipResolver` to look up the clip in the current
+engine on trigger. An unresolved key skips that playback.
+
+When opening a version 1 graph with PlayClip nodes, pass the original
+slot-to-key table to the load overload. Saving produces version 2. A graph
+with missing key data fails to save before the output is opened.
 
 ### 2.4 Phases
 

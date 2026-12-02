@@ -30,8 +30,8 @@ AudioSettings defaultSettings() {
 
 std::vector<float> g_pcm;
 
-AudioClipId registerTone(AudioEngine& engine) {
-    g_pcm.assign(64, 0.2f);
+AudioClipId registerTone(AudioEngine& engine, float amplitude = 0.2f) {
+    g_pcm.assign(64, amplitude);
     AudioClipDesc desc{};
     desc.sampleRate = 48000;
     desc.channels = 1;
@@ -49,7 +49,7 @@ TEST_SUITE(AudioGraphIOTests)
         AudioGraph g;
         const auto t = g.addTrigger("combat");
         AudioGraphPlayClipParams play{};
-        play.clip = 3;
+        play.clipKey = "audio/combat";
         play.bus = AudioBus::Sfx;
         play.volume = 0.8f;
         play.spatial.stereoPan = 0.75f;
@@ -78,6 +78,8 @@ TEST_SUITE(AudioGraphIOTests)
         AudioGraph loaded;
         CHECK(loadAudioGraphFromString(json, loaded, &err));
         CHECK(loaded.validate(&err));
+        CHECK(loaded.find(p)->playClip.clipKey == "audio/combat");
+        CHECK(loaded.find(p)->playClip.clip == InvalidClipId);
         CHECK(loaded.find(p)->playClip.spatial.stereoPan == 0.75f);
         CHECK(loaded.find(p)->playClip.spatial.reverbSend == 0.5f);
         CHECK(loaded.find(p)->playClip.spatial.maxDistance == 44.f);
@@ -88,23 +90,13 @@ TEST_SUITE(AudioGraphIOTests)
         // Re-load into runtime and fire.
         AudioEngine engine;
         CHECK(engine.initialize(defaultSettings()));
-        // Remap clip id 3 → real clip after load (file stores numeric id).
-        // Rebuild a tiny executable graph from loaded structure by re-trigger path:
         AudioGraphRuntime rt;
-        // Patch: register real clip and rebuild play node with real id for smoke.
         const AudioClipId clip = registerTone(engine);
-        AudioGraph exec;
-        const auto et = exec.addTrigger("combat");
-        AudioGraphPlayClipParams play2{};
-        play2.clip = clip;
-        play2.bus = AudioBus::Sfx;
-        CHECK(exec.connect(et, exec.addPlayClip(play2)));
-        AudioGraphSetBusGainParams gain2{};
-        gain2.bus = AudioBus::Music;
-        gain2.linearGain = 0.4f;
-        CHECK(exec.connect(et, exec.addSetBusGain(gain2)));
         rt.bind(&engine);
-        CHECK(rt.load(exec));
+        rt.bindClipResolver([&](std::string_view key) {
+            return key == "audio/combat" ? clip : InvalidClipId;
+        });
+        CHECK(rt.load(loaded));
         CHECK(rt.trigger("combat"));
         CHECK_FLOAT_EQ(engine.mixer().getBusGain(AudioBus::Music), 0.4f, 1e-4f);
         engine.shutdown();
@@ -169,6 +161,7 @@ TEST_SUITE(AudioGraphIOTests)
         const auto trigger = graph.addTrigger("preview");
         AudioGraphPlayClipParams play{};
         play.clip = registerTone(engine);
+        play.clipKey = "audio/preview";
         play.bus = AudioBus::Preview;
         CHECK(graph.connect(trigger, graph.addPlayClip(play)));
 
@@ -178,6 +171,9 @@ TEST_SUITE(AudioGraphIOTests)
         CHECK(loadAudioGraphFromString(json, loaded));
         AudioGraphRuntime runtime;
         runtime.bind(&engine);
+        runtime.bindClipResolver([&](std::string_view key) {
+            return key == play.clipKey ? play.clip : InvalidClipId;
+        });
         CHECK(runtime.load(loaded));
         CHECK(runtime.trigger("preview"));
         bool found = false;
@@ -189,6 +185,72 @@ TEST_SUITE(AudioGraphIOTests)
         }
         CHECK(found);
         engine.shutdown();
+    }
+
+    TEST_CASE(SavedClipResolvesAcrossDifferentEngineRegistrations) {
+        AudioEngine first;
+        CHECK(first.initialize(defaultSettings()));
+        const auto originalSlot = registerTone(first);
+        AudioGraph graph;
+        const auto menu = graph.addTrigger("menu");
+        AudioGraphPlayClipParams play{};
+        play.clip = originalSlot;
+        play.clipKey = "ui/menu";
+        CHECK(graph.connect(menu, graph.addPlayClip(play)));
+        std::string json;
+        CHECK(saveAudioGraphToString(graph, json));
+        first.shutdown();
+
+        AudioEngine next;
+        CHECK(next.initialize(defaultSettings()));
+        const auto wrongSlot = registerTone(next, -0.5f);
+        const auto rightSlot = registerTone(next, 0.5f);
+        CHECK(wrongSlot == originalSlot && rightSlot != originalSlot);
+        AudioGraph loaded;
+        CHECK(loadAudioGraphFromString(json, loaded));
+        AudioGraphRuntime runtime;
+        runtime.bind(&next);
+        CHECK(runtime.load(loaded));
+        CHECK(runtime.trigger("menu"));
+        float mixed[64]{};
+        next.render(mixed, 32);
+        CHECK(mixed[0] == 0.0f);
+        runtime.bindClipResolver([&](std::string_view key) {
+            return key == "ui/menu" ? rightSlot : InvalidClipId;
+        });
+        CHECK(runtime.trigger("menu"));
+        next.render(mixed, 32);
+        CHECK(mixed[0] > 0.0f);
+
+        const auto keyField = json.find("\"clipKey\": \"ui/menu\"");
+        const auto version = json.find("\"version\": 2");
+        CHECK(keyField != std::string::npos && version != std::string::npos);
+        if (keyField != std::string::npos && version != std::string::npos) {
+            json.replace(keyField, std::string("\"clipKey\": \"ui/menu\"").size(),
+                         "\"clip\": " + std::to_string(originalSlot));
+            json.replace(json.find("\"version\": 2"), std::string("\"version\": 2").size(),
+                         "\"version\": 1");
+            std::string error;
+            CHECK_FALSE(loadAudioGraphFromString(json, loaded, &error));
+            CHECK(error.find("legacy PlayClip slot") != std::string::npos);
+            CHECK(loadAudioGraphFromString(json, loaded, {{originalSlot, "ui/menu"}}, &error));
+            CHECK(loaded.find(2)->playClip.clipKey == "ui/menu");
+            CHECK(loaded.find(2)->playClip.clip == InvalidClipId);
+        }
+        next.shutdown();
+    }
+
+    TEST_CASE(SavingOnlyARuntimeSlotPreservesTheOutputAndReportsAnError) {
+        AudioGraph graph;
+        const auto trigger = graph.addTrigger("play");
+        AudioGraphPlayClipParams play{};
+        play.clip = 1;
+        CHECK(graph.connect(trigger, graph.addPlayClip(play)));
+        std::string output = "existing output";
+        std::string error;
+        CHECK_FALSE(saveAudioGraphToString(graph, output, &error));
+        CHECK(output == "existing output");
+        CHECK(error.find("asset key") != std::string::npos);
     }
 
 TEST_SUITE_END

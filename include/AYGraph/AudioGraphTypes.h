@@ -27,11 +27,14 @@ struct AudioGraphTriggerParams {
 };
 
 struct AudioGraphPlayClipParams {
+    /// A process-local handle for a graph built and executed in memory.
     ayt::audio::AudioClipId clip = ayt::audio::InvalidClipId;
     ayt::audio::AudioBus bus = ayt::audio::AudioBus::Sfx;
     float volume = 1.0f;
     bool loop = false;
     ayt::audio::SpatializationParams spatial{};
+    /// Stable asset key for saved graphs. Takes precedence over clip.
+    std::string clipKey;
 };
 
 struct AudioGraphSetBusGainParams {
