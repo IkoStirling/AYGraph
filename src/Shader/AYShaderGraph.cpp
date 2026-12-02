@@ -19,7 +19,7 @@ ShaderResult ShaderGraph::generateShader(ShaderTarget target) const {
     return result;
 }
 
-void ShaderGraph::setVariant(const std::string& key, const std::variant auto& value) {
+void ShaderGraph::setVariant(const std::string& key, const ShaderVariant& value) {
     _variants[key] = value;
 }
 

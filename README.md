@@ -1,17 +1,17 @@
 # AYGraph
 
-AYGraph 是可创作的有向图框架，当前包含通用节点/引脚/边模型、数学节点、ShaderGraph 和基于 AYAudio 的 AudioGraph。
+AYGraph 提供基于 AYAudio 的音频控制图，以及独立求值的数学和向量节点。
 
 ## 公开接口
 
 ```cpp
-#include <AYGraph/Graph.h>
 #include <AYGraph/Node.h>
 #include <AYGraph/MathNodes.h>
 #include <AYGraph/VectorNodes.h>
 #include <AYGraph/EvaluationContext.h>
 #include <AYGraph/AudioGraph.h>
-#include <AYGraph/Shader/ShaderGraph.h>
+#include <AYGraph/AudioGraphIO.h>
+#include <AYGraph/AudioGraphRuntime.h>
 ```
 
 本模块当前没有聚合入口头文件；公开头位于 `include/AYGraph/`。
@@ -24,3 +24,6 @@ AYGraph 是可创作的有向图框架，当前包含通用节点/引脚/边模�
 - AYTest（仅测试）
 
 AudioGraph 的职责边界和后续领域扩展见 [design.md](design.md)。
+
+通用 `Graph` 与 `ShaderGraph` 是实验原型。音频控制图及数学和向量节点由
+`AYGraph` 构建目标提供。着色器源码和发布流程由 AYShader 提供。

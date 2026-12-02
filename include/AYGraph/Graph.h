@@ -27,7 +27,7 @@ public:
         return dynamic_cast<T*>(getNode(nodeId));
     }
 
-    std::span<Node* const> getAllNodes() const { return _nodes; }
+    std::span<const std::unique_ptr<Node>> getAllNodes() const { return _nodes; }
 
     // ========== Connection Management ==========
 

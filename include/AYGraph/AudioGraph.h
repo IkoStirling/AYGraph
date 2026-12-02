@@ -24,7 +24,7 @@ public:
     AudioGraphNodeId addEmitterCue(const AudioGraphEmitterCueParams& params,
                                    const char* debugName = nullptr);
 
-    // Control edge: after `from` executes, queue `to` (DAG).
+    /// Add a control edge. Graph validation checks for dependency cycles.
     bool connect(AudioGraphNodeId from, AudioGraphNodeId to);
 
     const AudioGraphNode* find(AudioGraphNodeId id) const;
