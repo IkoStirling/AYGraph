@@ -136,6 +136,61 @@ TEST_SUITE(AudioGraphIOTests)
         CHECK(foundEmitter);
     }
 
+    TEST_CASE(DuplicateSerializedNodeIdsPreserveTheExistingGraph) {
+        AudioGraph source;
+        const auto trigger = source.addTrigger("source");
+        const auto stop = source.addStopAll();
+        const auto gain = source.addSetBusGain({});
+        CHECK(source.connect(trigger, stop));
+        std::string json;
+        CHECK(saveAudioGraphToString(source, json));
+        const std::string originalId = "\"id\": " + std::to_string(gain);
+        const auto at = json.find(originalId);
+        CHECK(at != std::string::npos);
+        if (at == std::string::npos) return;
+        json.replace(at, originalId.size(), "\"id\": " + std::to_string(stop));
+
+        AudioGraph current;
+        const auto keep = current.addTrigger("keep");
+        std::string error;
+        CHECK(!loadAudioGraphFromString(json, current, &error));
+        CHECK(error.find("duplicate audio graph node id") != std::string::npos);
+        const auto* keptNode = current.find(keep);
+        CHECK(keptNode != nullptr);
+        if (keptNode != nullptr) CHECK(keptNode->trigger.name == "keep");
+        CHECK(current.edges().empty());
+    }
+
+    TEST_CASE(RoundTrippedPreviewCueKeepsThePreviewBus) {
+        const auto settings = defaultSettings();
+        AudioEngine engine;
+        CHECK(engine.initialize(settings));
+        AudioGraph graph;
+        const auto trigger = graph.addTrigger("preview");
+        AudioGraphPlayClipParams play{};
+        play.clip = registerTone(engine);
+        play.bus = AudioBus::Preview;
+        CHECK(graph.connect(trigger, graph.addPlayClip(play)));
+
+        std::string json;
+        CHECK(saveAudioGraphToString(graph, json));
+        AudioGraph loaded;
+        CHECK(loadAudioGraphFromString(json, loaded));
+        AudioGraphRuntime runtime;
+        runtime.bind(&engine);
+        CHECK(runtime.load(loaded));
+        CHECK(runtime.trigger("preview"));
+        bool found = false;
+        for (uint32_t i = 0; i < settings.maxVoices; ++i) {
+            if (const auto* voice = engine.voiceAt(i); voice && voice->clip == play.clip) {
+                CHECK(voice->bus == AudioBus::Preview);
+                found = true;
+            }
+        }
+        CHECK(found);
+        engine.shutdown();
+    }
+
 TEST_SUITE_END
 
 TEST_SUITE(AudioGraphEmitterCueTests)

@@ -14,6 +14,7 @@ constexpr int kAudioGraphFileVersion = 1;
 // Serialize / deserialize in-memory graphs. File helpers use AYIO paths.
 bool saveAudioGraphToString(const AudioGraph& graph, std::string& outJson,
                             std::string* outError = nullptr);
+/// Require unique serialized node IDs and preserve outGraph on load failure.
 bool loadAudioGraphFromString(const std::string& json, AudioGraph& outGraph,
                               std::string* outError = nullptr);
 

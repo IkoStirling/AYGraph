@@ -79,6 +79,7 @@ const char* busToString(ayt::audio::AudioBus b) {
         case AudioBus::Sfx: return "Sfx";
         case AudioBus::Ui: return "Ui";
         case AudioBus::Voice: return "Voice";
+        case AudioBus::Preview: return "Preview";
         default: break;
     }
     return "Sfx";
@@ -90,6 +91,7 @@ ayt::audio::AudioBus busFromString(const std::string& s) {
     if (s == "Music") return AudioBus::Music;
     if (s == "Ui") return AudioBus::Ui;
     if (s == "Voice") return AudioBus::Voice;
+    if (s == "Preview") return AudioBus::Preview;
     return AudioBus::Sfx;
 }
 
@@ -399,7 +401,10 @@ bool loadAudioGraphFromString(const std::string& json, AudioGraph& outGraph,
         if (!dtoToNodeAdd(candidate, n, nid, outError)) {
             return false;
         }
-        idMap[n.id] = nid;
+        if (!idMap.emplace(n.id, nid).second) {
+            if (outError) *outError = "duplicate audio graph node id: " + std::to_string(n.id);
+            return false;
+        }
     }
     for (const EdgeDto& e : dto.edges) {
         const auto fromIt = idMap.find(e.from);

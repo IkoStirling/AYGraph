@@ -75,6 +75,8 @@ rt.trigger("combat");
 | **v1** | Editor node canvas | |
 | **v2** | Optional FX send nodes once AYAudio exposes them | |
 
+`.ayagraph` preserves the Preview bus for audition playback. The loader requires unique serialized node IDs and preserves the current graph if validation fails.
+
 ---
 
 ## 3. Directory layout
