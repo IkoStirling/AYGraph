@@ -31,9 +31,9 @@ public:
     Pin* getOutput(const std::string& name);
 
 protected:
-    // Subclass constructor to add pins
-    void addInput(Pin pin);
-    void addOutput(Pin pin);
+    // Register a pin and return its runtime ID for use in EvaluationContext.
+    uint64_t addInput(Pin pin);
+    uint64_t addOutput(Pin pin);
 
     // Evaluation (subclass implements)
     virtual void evaluate(EvaluationContext& ctx) = 0;

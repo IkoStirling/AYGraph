@@ -1,6 +1,8 @@
 #pragma once
 // AYGraph/EvaluationContext.h - Context for node evaluation
 
+#include <AYMath/MathTypes.h>
+#include <cstdint>
 #include <unordered_map>
 #include <vector>
 #include <string>
@@ -22,7 +24,7 @@ struct EvaluationContext {
     void setOutput(uint64_t pinId, const T& value);
 
     // Check if input exists
-    bool hasInput(uint64_t pinId) const;
+    bool hasInput(uint64_t pinId) const { return values.contains(pinId); }
 
     // Node instance cache
     std::unordered_map<uint64_t, Node*> nodeCache;
@@ -31,7 +33,8 @@ struct EvaluationContext {
     std::vector<std::string> errors;
 
     // Internal storage for values (pinId -> value)
-    std::unordered_map<uint64_t, std::variant<std::monostate, bool, int, float, std::string>> values;
+    std::unordered_map<uint64_t, std::variant<std::monostate, bool, int, float,
+        std::string, math::FVector3, math::FVector4>> values;
 };
 
 template<typename T>

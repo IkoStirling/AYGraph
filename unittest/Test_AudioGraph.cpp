@@ -1,5 +1,8 @@
 #include <AYGraph/AudioGraph.h>
 #include <AYGraph/AudioGraphRuntime.h>
+#include <AYGraph/EvaluationContext.h>
+#include <AYGraph/MathNodes.h>
+#include <AYGraph/VectorNodes.h>
 #include <AYAudio.h>
 #include <AYEntity/EntityImpl.h>
 #include <AYEntity/World.h>
@@ -234,6 +237,56 @@ TEST_CASE(exhausted_ids_leave_graph_unchanged) {
         CHECK(engine.activeVoiceCount() == 0u);
 
         engine.shutdown();
+    }
+
+TEST_SUITE_END
+
+TEST_SUITE(MathAndVectorNodeTests)
+
+    TEST_CASE(AddUsesIndependentPinValues) {
+        AddNode node;
+        AddNode other;
+        const auto a = node.getInput("inA")->id;
+        const auto b = node.getInput("inB")->id;
+        const auto out = node.getOutput("out")->id;
+        CHECK(a != 0 && b != 0 && out != 0);
+        CHECK(a != b && a != out && b != out);
+        CHECK(other.getInput("inA")->id != a);
+        CHECK(node.getInput("inA")->direction == PinDirection::Input);
+        CHECK(node.getOutput("out")->direction == PinDirection::Output);
+
+        EvaluationContext context;
+        context.setOutput(a, 2.0f);
+        context.setOutput(b, 7.0f);
+        node.evaluate(context);
+        CHECK(context.hasInput(out));
+        CHECK(context.getInput<float>(out) == 9.0f);
+        CHECK(context.getInput<float>(a) == 2.0f);
+        CHECK(context.getInput<float>(b) == 7.0f);
+    }
+
+    TEST_CASE(VectorComponentsRoundTripThroughPublicPins) {
+        CombineVectorNode combine;
+        SplitVectorNode split;
+        SwizzleNode swizzle;
+        EvaluationContext context;
+        context.setOutput(combine.getInput("x")->id, 2.0f);
+        context.setOutput(combine.getInput("y")->id, -7.0f);
+        context.setOutput(combine.getInput("z")->id, 0.5f);
+        combine.evaluate(context);
+        const auto combined = combine.getOutput("out")->id;
+        CHECK(context.hasInput(combined));
+        context.setOutput(split.getInput("in")->id,
+                          context.getInput<ayt::math::FVector3>(combined));
+        split.evaluate(context);
+        CHECK(context.getInput<float>(split.getOutput("x")->id) == 2.0f);
+        CHECK(context.getInput<float>(split.getOutput("y")->id) == -7.0f);
+        CHECK(context.getInput<float>(split.getOutput("z")->id) == 0.5f);
+
+        context.setOutput(swizzle.getInput("in")->id, ayt::math::FVector4{4, 3, 2, 1});
+        swizzle.evaluate(context);
+        const auto output = context.getInput<ayt::math::FVector4>(swizzle.getOutput("out")->id);
+        CHECK(output.x == 4.0f && output.y == 3.0f && output.z == 2.0f && output.w == 1.0f);
     }
 
 TEST_SUITE_END

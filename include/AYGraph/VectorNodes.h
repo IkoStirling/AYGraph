@@ -35,7 +35,7 @@ private:
     uint64_t _out = 0;
 };
 
-// Swizzle node: in (Vector4) → out (Vector2/Vector3/Vector4)
+// Unconfigured Swizzle node: in (Vector4) → out (Vector4) in component order.
 class SwizzleNode : public Node {
 public:
     SwizzleNode();

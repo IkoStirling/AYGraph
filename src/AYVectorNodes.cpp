@@ -9,106 +9,49 @@ namespace ayt::graph
 SplitVectorNode::SplitVectorNode() {
     setName("SplitVector");
 
-    Pin in;
-    in.name = "in";
-    in.type = PinType::Vector3;
-    in.direction = PinDirection::Input;
-    addInput(in);
-    _in = in.id;
+    _in = addInput({.name = "in", .type = PinType::Vector3});
 
-    Pin x;
-    x.name = "x";
-    x.type = PinType::Float;
-    x.direction = PinDirection::Output;
-    addOutput(x);
-    _x = x.id;
+    _x = addOutput({.name = "x", .type = PinType::Float});
 
-    Pin y;
-    y.name = "y";
-    y.type = PinType::Float;
-    y.direction = PinDirection::Output;
-    addOutput(y);
-    _y = y.id;
+    _y = addOutput({.name = "y", .type = PinType::Float});
 
-    Pin z;
-    z.name = "z";
-    z.type = PinType::Float;
-    z.direction = PinDirection::Output;
-    addOutput(z);
-    _z = z.id;
+    _z = addOutput({.name = "z", .type = PinType::Float});
 }
 
 void SplitVectorNode::evaluate(EvaluationContext& ctx) {
-    // Note: In actual implementation, would use ayt::Vector3 from AYMath
-    // This is a placeholder using raw float storage
-    float x = ctx.getInput<float>(_x);
-    float y = ctx.getInput<float>(_y);
-    float z = ctx.getInput<float>(_z);
-    // Would reconstruct vector and split components
-    (void)x; (void)y; (void)z;  // suppress warnings
+    const auto value = ctx.getInput<math::FVector3>(_in);
+    ctx.setOutput(_x, value.x);
+    ctx.setOutput(_y, value.y);
+    ctx.setOutput(_z, value.z);
 }
 
 CombineVectorNode::CombineVectorNode() {
     setName("CombineVector");
 
-    Pin x;
-    x.name = "x";
-    x.type = PinType::Float;
-    x.direction = PinDirection::Input;
-    addInput(x);
-    _x = x.id;
+    _x = addInput({.name = "x", .type = PinType::Float});
 
-    Pin y;
-    y.name = "y";
-    y.type = PinType::Float;
-    y.direction = PinDirection::Input;
-    addInput(y);
-    _y = y.id;
+    _y = addInput({.name = "y", .type = PinType::Float});
 
-    Pin z;
-    z.name = "z";
-    z.type = PinType::Float;
-    z.direction = PinDirection::Input;
-    addInput(z);
-    _z = z.id;
+    _z = addInput({.name = "z", .type = PinType::Float});
 
-    Pin out;
-    out.name = "out";
-    out.type = PinType::Vector3;
-    out.direction = PinDirection::Output;
-    addOutput(out);
-    _out = out.id;
+    _out = addOutput({.name = "out", .type = PinType::Vector3});
 }
 
 void CombineVectorNode::evaluate(EvaluationContext& ctx) {
-    // Note: In actual implementation, would use ayt::Vector3 from AYMath
-    float x = ctx.getInput<float>(_x);
-    float y = ctx.getInput<float>(_y);
-    float z = ctx.getInput<float>(_z);
-    (void)x; (void)y; (void)z;  // suppress warnings
+    ctx.setOutput(_out, math::FVector3{
+        ctx.getInput<float>(_x), ctx.getInput<float>(_y), ctx.getInput<float>(_z)});
 }
 
 SwizzleNode::SwizzleNode() {
     setName("Swizzle");
 
-    Pin in;
-    in.name = "in";
-    in.type = PinType::Vector4;
-    in.direction = PinDirection::Input;
-    addInput(in);
-    _in = in.id;
+    _in = addInput({.name = "in", .type = PinType::Vector4});
 
-    Pin out;
-    out.name = "out";
-    out.type = PinType::Vector4;
-    out.direction = PinDirection::Output;
-    addOutput(out);
-    _out = out.id;
+    _out = addOutput({.name = "out", .type = PinType::Vector4});
 }
 
 void SwizzleNode::evaluate(EvaluationContext& ctx) {
-    float v = ctx.getInput<float>(_in);
-    ctx.setOutput<float>(_out, v);
+    ctx.setOutput(_out, ctx.getInput<math::FVector4>(_in));
 }
 
 } // namespace ayt::graph

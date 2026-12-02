@@ -10,6 +10,9 @@ set(SRC_FILES
     src/AYAudioGraph.cpp
     src/AYAudioGraphRuntime.cpp
     src/AYAudioGraphIO.cpp
+    src/AYNode.cpp
+    src/AYMathNodes.cpp
+    src/AYVectorNodes.cpp
 )
 
 set(HEAD_FILES
@@ -32,9 +35,10 @@ target_link_libraries(${MODULE_NAME} PUBLIC
     AYSerializer
     AYIO
     AYEntityCore
+    AYMath
 )
 
-target_compile_features(${MODULE_NAME} PRIVATE cxx_std_20)
+target_compile_features(${MODULE_NAME} PUBLIC cxx_std_20)
 
 target_compile_definitions(${MODULE_NAME} PRIVATE
     NOMINMAX

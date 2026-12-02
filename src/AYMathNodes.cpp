@@ -10,26 +10,11 @@ namespace ayt::graph
 AddNode::AddNode() {
     setName("Add");
 
-    Pin inA;
-    inA.name = "inA";
-    inA.type = PinType::Float;
-    inA.direction = PinDirection::Input;
-    addInput(inA);
-    _inA = inA.id;
+    _inA = addInput({.name = "inA", .type = PinType::Float});
 
-    Pin inB;
-    inB.name = "inB";
-    inB.type = PinType::Float;
-    inB.direction = PinDirection::Input;
-    addInput(inB);
-    _inB = inB.id;
+    _inB = addInput({.name = "inB", .type = PinType::Float});
 
-    Pin out;
-    out.name = "out";
-    out.type = PinType::Float;
-    out.direction = PinDirection::Output;
-    addOutput(out);
-    _out = out.id;
+    _out = addOutput({.name = "out", .type = PinType::Float});
 }
 
 void AddNode::evaluate(EvaluationContext& ctx) {
@@ -41,26 +26,11 @@ void AddNode::evaluate(EvaluationContext& ctx) {
 MultiplyNode::MultiplyNode() {
     setName("Multiply");
 
-    Pin inA;
-    inA.name = "inA";
-    inA.type = PinType::Float;
-    inA.direction = PinDirection::Input;
-    addInput(inA);
-    _inA = inA.id;
+    _inA = addInput({.name = "inA", .type = PinType::Float});
 
-    Pin inB;
-    inB.name = "inB";
-    inB.type = PinType::Float;
-    inB.direction = PinDirection::Input;
-    addInput(inB);
-    _inB = inB.id;
+    _inB = addInput({.name = "inB", .type = PinType::Float});
 
-    Pin out;
-    out.name = "out";
-    out.type = PinType::Float;
-    out.direction = PinDirection::Output;
-    addOutput(out);
-    _out = out.id;
+    _out = addOutput({.name = "out", .type = PinType::Float});
 }
 
 void MultiplyNode::evaluate(EvaluationContext& ctx) {
@@ -72,26 +42,11 @@ void MultiplyNode::evaluate(EvaluationContext& ctx) {
 DivideNode::DivideNode() {
     setName("Divide");
 
-    Pin inA;
-    inA.name = "inA";
-    inA.type = PinType::Float;
-    inA.direction = PinDirection::Input;
-    addInput(inA);
-    _inA = inA.id;
+    _inA = addInput({.name = "inA", .type = PinType::Float});
 
-    Pin inB;
-    inB.name = "inB";
-    inB.type = PinType::Float;
-    inB.direction = PinDirection::Input;
-    addInput(inB);
-    _inB = inB.id;
+    _inB = addInput({.name = "inB", .type = PinType::Float});
 
-    Pin out;
-    out.name = "out";
-    out.type = PinType::Float;
-    out.direction = PinDirection::Output;
-    addOutput(out);
-    _out = out.id;
+    _out = addOutput({.name = "out", .type = PinType::Float});
 }
 
 void DivideNode::evaluate(EvaluationContext& ctx) {
@@ -103,26 +58,11 @@ void DivideNode::evaluate(EvaluationContext& ctx) {
 SubtractNode::SubtractNode() {
     setName("Subtract");
 
-    Pin inA;
-    inA.name = "inA";
-    inA.type = PinType::Float;
-    inA.direction = PinDirection::Input;
-    addInput(inA);
-    _inA = inA.id;
+    _inA = addInput({.name = "inA", .type = PinType::Float});
 
-    Pin inB;
-    inB.name = "inB";
-    inB.type = PinType::Float;
-    inB.direction = PinDirection::Input;
-    addInput(inB);
-    _inB = inB.id;
+    _inB = addInput({.name = "inB", .type = PinType::Float});
 
-    Pin out;
-    out.name = "out";
-    out.type = PinType::Float;
-    out.direction = PinDirection::Output;
-    addOutput(out);
-    _out = out.id;
+    _out = addOutput({.name = "out", .type = PinType::Float});
 }
 
 void SubtractNode::evaluate(EvaluationContext& ctx) {
@@ -134,33 +74,13 @@ void SubtractNode::evaluate(EvaluationContext& ctx) {
 ClampNode::ClampNode() {
     setName("Clamp");
 
-    Pin input;
-    input.name = "input";
-    input.type = PinType::Float;
-    input.direction = PinDirection::Input;
-    addInput(input);
-    _input = input.id;
+    _input = addInput({.name = "input", .type = PinType::Float});
 
-    Pin min;
-    min.name = "min";
-    min.type = PinType::Float;
-    min.direction = PinDirection::Input;
-    addInput(min);
-    _min = min.id;
+    _min = addInput({.name = "min", .type = PinType::Float});
 
-    Pin max;
-    max.name = "max";
-    max.type = PinType::Float;
-    max.direction = PinDirection::Input;
-    addInput(max);
-    _max = max.id;
+    _max = addInput({.name = "max", .type = PinType::Float});
 
-    Pin output;
-    output.name = "output";
-    output.type = PinType::Float;
-    output.direction = PinDirection::Output;
-    addOutput(output);
-    _output = output.id;
+    _output = addOutput({.name = "output", .type = PinType::Float});
 }
 
 void ClampNode::evaluate(EvaluationContext& ctx) {
@@ -174,33 +94,13 @@ void ClampNode::evaluate(EvaluationContext& ctx) {
 LerpNode::LerpNode() {
     setName("Lerp");
 
-    Pin a;
-    a.name = "a";
-    a.type = PinType::Float;
-    a.direction = PinDirection::Input;
-    addInput(a);
-    _a = a.id;
+    _a = addInput({.name = "a", .type = PinType::Float});
 
-    Pin b;
-    b.name = "b";
-    b.type = PinType::Float;
-    b.direction = PinDirection::Input;
-    addInput(b);
-    _b = b.id;
+    _b = addInput({.name = "b", .type = PinType::Float});
 
-    Pin t;
-    t.name = "t";
-    t.type = PinType::Float;
-    t.direction = PinDirection::Input;
-    addInput(t);
-    _t = t.id;
+    _t = addInput({.name = "t", .type = PinType::Float});
 
-    Pin output;
-    output.name = "output";
-    output.type = PinType::Float;
-    output.direction = PinDirection::Output;
-    addOutput(output);
-    _output = output.id;
+    _output = addOutput({.name = "output", .type = PinType::Float});
 }
 
 void LerpNode::evaluate(EvaluationContext& ctx) {
@@ -213,19 +113,9 @@ void LerpNode::evaluate(EvaluationContext& ctx) {
 SqrtNode::SqrtNode() {
     setName("Sqrt");
 
-    Pin input;
-    input.name = "input";
-    input.type = PinType::Float;
-    input.direction = PinDirection::Input;
-    addInput(input);
-    _input = input.id;
+    _input = addInput({.name = "input", .type = PinType::Float});
 
-    Pin output;
-    output.name = "output";
-    output.type = PinType::Float;
-    output.direction = PinDirection::Output;
-    addOutput(output);
-    _output = output.id;
+    _output = addOutput({.name = "output", .type = PinType::Float});
 }
 
 void SqrtNode::evaluate(EvaluationContext& ctx) {
